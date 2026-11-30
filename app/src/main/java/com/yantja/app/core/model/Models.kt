@@ -75,7 +75,55 @@ data class EntrySummary(
     val isAllDay: Boolean,
     val isFavorite: Boolean,
     val deletedAt: Instant? = null,
+    /** The entry's first photo, for list thumbnails; null when it has none. */
+    val firstPhoto: MediaRef? = null,
 )
+
+/** Identifies a stored media file: content hash plus extension (docs/DATA_MODEL.md, "Media storage"). */
+data class MediaRef(val sha256: String, val extension: String)
+
+enum class AttachmentKind(val value: String) {
+    Photo("photo"),
+    Video("video"),
+    Audio("audio"),
+    Pdf("pdf"),
+    ;
+
+    companion object {
+        fun of(value: String): AttachmentKind = entries.firstOrNull { it.value == value } ?: Photo
+    }
+}
+
+/** A file belonging to an entry, referenced from its Markdown as `yantja://attachment/<id>`. */
+data class Attachment(
+    val id: String,
+    val entryId: String,
+    val kind: AttachmentKind,
+    /** Null for a missing attachment: the entry refers to a file that was never imported. */
+    val media: MediaRef?,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val sortOrder: Int,
+    val createdAt: Instant,
+    val width: Int? = null,
+    val height: Int? = null,
+    val durationMs: Long? = null,
+    val capturedAt: Instant? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val sourceId: String? = null,
+    val sourceMd5: String? = null,
+    val extrasJson: String? = null,
+) {
+    val isMissing: Boolean get() = media == null
+
+    /** Width over height, when known. */
+    val aspectRatio: Float? get() = if (width != null && height != null && width > 0 && height > 0) {
+        width.toFloat() / height
+    } else {
+        null
+    }
+}
 
 /** The colours offered when creating or recolouring a journal. ARGB. */
 object JournalColors {

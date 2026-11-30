@@ -105,6 +105,8 @@ Done when: a user can keep a text-only journal across several journals, and kill
 
 ### M2 — WYSIWYG Markdown editor and photos
 
+Status: implemented on branch `m2-editor-photos`; see [EDITOR.md](EDITOR.md#as-built-m2). Thumbnails are loaded from the original files by Coil rather than from the `cache/thumbs` WebP files described in [DATA_MODEL.md](DATA_MODEL.md#media-storage); generating those is left for when imports bring large libraries (M3).
+
 - The editor described in [EDITOR.md](EDITOR.md), with its round-trip test suite.
 - Formatting toolbar: headings, bold, italic, strikethrough, lists, checklists, quote, code, link, divider.
 - Attachment storage ([DATA_MODEL.md](DATA_MODEL.md#media-storage)) and photo insertion from the system photo picker and camera.

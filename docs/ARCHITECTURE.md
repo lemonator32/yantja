@@ -53,7 +53,7 @@ com.yantja.app
 
 Rules:
 
-- `feature.*` packages depend on `core.*`, never on each other. Cross-feature navigation goes through `navigation`.
+- `feature.*` packages depend on `core.*`, never on each other. Cross-feature navigation goes through `navigation`. The one exception is `feature.editor`, a component rather than a screen: `feature.entry` hosts it.
 - `core.model` has no Android or Room imports.
 - `feature.importer.dayone` models exist only to read Day One's JSON; they are mapped to `core.model` and never leave that package.
 
@@ -73,7 +73,8 @@ Chosen to be open source and free of Google Play Services. Pin versions in `grad
 | Background work | WorkManager | Imports, exports, backups, reminders |
 | Images | Coil 3 | Thumbnails and inline images |
 | Paging | Paging 3 | Timeline and search results |
-| Markdown parsing | `org.jetbrains:markdown` or commonmark-java | Decided in M2; see [EDITOR.md](EDITOR.md) |
+| Markdown parsing | commonmark-java with the autolink, strikethrough, tables and task-list extensions | Chosen in M2 for its per-node source spans; see [EDITOR.md](EDITOR.md) |
+| Photo metadata | `androidx.exifinterface` | Dimensions, capture time and location of added photos |
 | Calendar | Custom Compose grid, or `com.kizitonwose.calendar:compose` | Use the library unless it gets in the way |
 | Map | MapLibre Native for Android | No API key needed for the library itself |
 | Video/audio playback | Media3 ExoPlayer | |
@@ -98,6 +99,8 @@ Autosave is a correctness feature, not a convenience.
 - An empty draft is deleted when the screen closes.
 - There is no Save button. There is undo within the editing session.
 - An existing entry the user empties goes to the trash when the screen closes, rather than being deleted.
+
+- Attachments are added to the database as soon as they are picked, creating the entry if needed. When the screen closes, attachments the body referred to during the session but no longer does are deleted; until then, undo can bring them back. Their files are removed later by the media garbage collection (see [DATA_MODEL.md](DATA_MODEL.md#media-storage)), which runs at app start after the trash purge.
 
 The implementation is `feature.entry.Autosaver` on the `@ApplicationScope` coroutine scope; `EntryViewModelTest` covers each rule above.
 

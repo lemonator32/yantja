@@ -115,6 +115,9 @@ cache/thumbs/<sha256>_<size>.webp
 - **Deleting:** removing an attachment deletes its row. A periodic job deletes files that no row references. Never delete a file inline, because another row may share it.
 - **Originals are kept untouched.** No re-encoding or EXIF stripping on import. Stripping location metadata is an option at *export/share* time.
 - **Thumbnails** are generated on demand and are disposable.
+- **Garbage collection** (`MediaFiles.collectGarbage`) deletes files whose hash no attachment row refers to, plus leftover temporary files. It skips files modified in the last hour, because a file is written before the row that refers to it.
+
+The `attachment` table arrived in schema version 2 (`MIGRATION_1_2` in `core/database/Migrations.kt`). `MigrationTest` builds each exported schema from `app/schemas`, fills it, and opens it with the current database so that Room validates the migrated schema.
 
 ## Markdown conventions
 

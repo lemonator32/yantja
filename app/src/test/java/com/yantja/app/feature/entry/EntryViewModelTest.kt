@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.yantja.app.core.data.AttachmentRepository
 import com.yantja.app.core.data.EntryRepository
 import com.yantja.app.core.data.JournalRepository
 import com.yantja.app.core.database.YantjaDatabase
@@ -172,16 +174,68 @@ class EntryViewModelTest {
     }
 
     @Test
-    fun undoAndRedo_restoreTheBody() = runBlocking {
+    fun undoAndRedo_inSourceMode_restoreTheBody() = runBlocking {
         val existing = storedEntry("First")
         val viewModel = viewModel(entryId = existing.id)
         awaitEditing(viewModel)
+        viewModel.setMode(EditorMode.Source)
 
         viewModel.onBodyChange("First second")
         viewModel.undo()
         assertEquals("First", awaitEditing(viewModel).entry.body)
         viewModel.redo()
         assertEquals("First second", awaitEditing(viewModel).entry.body)
+    }
+
+    @Test
+    fun existingEntry_opensForReading_newEntry_opensForEditing() = runBlocking {
+        val existing = storedEntry("Written")
+        assertEquals(EditorMode.Read, awaitEditing(viewModel(entryId = existing.id)).mode)
+        store.clear()
+        assertEquals(EditorMode.Rich, awaitEditing(viewModel()).mode)
+    }
+
+    @Test
+    fun richEdits_flowIntoTheBody_andAreSaved() = runBlocking {
+        val existing = storedEntry("* keep  this\n\nchange me")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+        viewModel.setMode(EditorMode.Rich)
+
+        val block = viewModel.editor.blocks.value[1]
+        viewModel.editor.onTextChange(block.key, "changed", 7, 7, composing = false)
+        viewModel.flush()
+
+        // The untouched list item keeps its odd spacing; only the edited paragraph is regenerated.
+        eventually { entries.get(existing.id)?.body == "* keep  this\n\nchanged" }
+    }
+
+    @Test
+    fun openingInRichModeWithoutEdits_leavesImportedMarkdownUntouched() = runBlocking {
+        val body = "Escaped\\. *emphasis*  \n__strong__\n\n* item\n"
+        val existing = storedEntry(body)
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+        viewModel.setMode(EditorMode.Rich)
+        viewModel.setMode(EditorMode.Read)
+        store.clear()
+
+        Thread.sleep(700)
+        val saved = entries.get(existing.id)!!
+        assertEquals(body, saved.body)
+        assertEquals(existing.modifiedAt, saved.modifiedAt)
+    }
+
+    @Test
+    fun switchingFromSourceToRich_reloadsTheEditor() = runBlocking {
+        val existing = storedEntry("before")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+        viewModel.setMode(EditorMode.Source)
+        viewModel.onBodyChange("# after")
+        viewModel.setMode(EditorMode.Rich)
+
+        assertEquals("# after", viewModel.editor.toMarkdown())
     }
 
     @Test
@@ -239,6 +293,7 @@ class EntryViewModelTest {
                 savedStateHandle = SavedStateHandle(mapOf("entryId" to entryId, "journalId" to journalId)),
                 entries = entries,
                 journals = journals,
+                attachments = AttachmentRepository(ApplicationProvider.getApplicationContext(), database, clock),
                 clock = clock,
                 applicationScope = applicationScope,
                 defaultJournalName = "Journal",

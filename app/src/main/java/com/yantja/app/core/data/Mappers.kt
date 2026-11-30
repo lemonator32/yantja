@@ -1,15 +1,19 @@
 package com.yantja.app.core.data
 
+import com.yantja.app.core.database.AttachmentEntity
 import com.yantja.app.core.database.EntryEntity
 import com.yantja.app.core.database.EntrySummaryRow
 import com.yantja.app.core.database.EntryWithTags
 import com.yantja.app.core.database.JournalEntity
 import com.yantja.app.core.database.TagEntity
 import com.yantja.app.core.markdown.MarkdownText
+import com.yantja.app.core.model.Attachment
+import com.yantja.app.core.model.AttachmentKind
 import com.yantja.app.core.model.Entry
 import com.yantja.app.core.model.EntrySummary
 import com.yantja.app.core.model.Journal
 import com.yantja.app.core.model.Location
+import com.yantja.app.core.model.MediaRef
 import com.yantja.app.core.model.Tag
 import java.time.Instant
 import java.time.LocalDate
@@ -101,6 +105,48 @@ internal fun EntrySummaryRow.toModel() = EntrySummary(
     isAllDay = isAllDay,
     isFavorite = isFavorite,
     deletedAt = deletedAt?.let(Instant::ofEpochMilli),
+    firstPhoto = if (photoSha256 != null && photoExtension != null) MediaRef(photoSha256, photoExtension) else null,
+)
+
+internal fun AttachmentEntity.toModel() = Attachment(
+    id = id,
+    entryId = entryId,
+    kind = AttachmentKind.of(kind),
+    media = sha256?.let { MediaRef(it, extension) },
+    mimeType = mimeType,
+    sizeBytes = sizeBytes,
+    sortOrder = sortOrder,
+    createdAt = Instant.ofEpochMilli(createdAt),
+    width = width,
+    height = height,
+    durationMs = durationMs,
+    capturedAt = capturedAt?.let(Instant::ofEpochMilli),
+    latitude = latitude,
+    longitude = longitude,
+    sourceId = sourceId,
+    sourceMd5 = sourceMd5,
+    extrasJson = extrasJson,
+)
+
+internal fun Attachment.toEntity() = AttachmentEntity(
+    id = id,
+    entryId = entryId,
+    kind = kind.value,
+    sha256 = media?.sha256,
+    extension = media?.extension ?: "",
+    mimeType = mimeType,
+    sizeBytes = sizeBytes,
+    width = width,
+    height = height,
+    durationMs = durationMs,
+    sortOrder = sortOrder,
+    capturedAt = capturedAt?.toEpochMilli(),
+    latitude = latitude,
+    longitude = longitude,
+    sourceId = sourceId,
+    sourceMd5 = sourceMd5,
+    extrasJson = extrasJson,
+    createdAt = createdAt.toEpochMilli(),
 )
 
 /** An imported or hand-edited zone ID the device does not know must not make the entry unreadable. */

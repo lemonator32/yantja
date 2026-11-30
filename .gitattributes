@@ -1,0 +1,2 @@
+# Markdown round-trip fixtures must reach the tests byte for byte, whatever the platform's line-ending settings.
+app/src/test/resources/markdown/** -text

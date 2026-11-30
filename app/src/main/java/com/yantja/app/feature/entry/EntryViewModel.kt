@@ -1,17 +1,23 @@
 package com.yantja.app.feature.entry
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.yantja.app.core.data.ApplicationScope
+import com.yantja.app.core.data.AttachmentRepository
 import com.yantja.app.core.data.DefaultJournalName
 import com.yantja.app.core.data.EntryRepository
 import com.yantja.app.core.data.JournalRepository
+import com.yantja.app.core.markdown.AttachmentUri
+import com.yantja.app.core.model.Attachment
 import com.yantja.app.core.model.Entry
 import com.yantja.app.core.model.Ids
 import com.yantja.app.core.model.Journal
 import com.yantja.app.core.model.Tag
+import com.yantja.app.feature.editor.BlockEditor
+import com.yantja.app.feature.editor.UndoHistory
 import com.yantja.app.navigation.EntryRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -30,6 +36,12 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** How the body is shown: rendered for reading, as the WYSIWYG editor, or as raw Markdown. */
+enum class EditorMode { Read, Rich, Source }
+
+/** One-off messages the screen shows and then acknowledges. */
+enum class EntryMessage { PhotoFailed, CameraUnavailable }
+
 sealed interface EntryUiState {
     data object Loading : EntryUiState
 
@@ -41,6 +53,11 @@ sealed interface EntryUiState {
         val knownTags: List<Tag>,
         val canUndo: Boolean,
         val canRedo: Boolean,
+        val mode: EditorMode = EditorMode.Rich,
+        /** The entry's attachments by ID, for rendering `yantja://attachment/…` references. */
+        val attachments: Map<String, Attachment> = emptyMap(),
+        val addingPhotos: Boolean = false,
+        val message: EntryMessage? = null,
         /** Set once the entry has gone to the trash; the screen acknowledges it by leaving. */
         val trashed: Boolean = false,
     ) : EntryUiState {
@@ -53,6 +70,7 @@ class EntryViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val entries: EntryRepository,
     private val journals: JournalRepository,
+    private val attachments: AttachmentRepository,
     private val clock: Clock,
     @ApplicationScope private val applicationScope: CoroutineScope,
     @DefaultJournalName private val defaultJournalName: String,
@@ -62,7 +80,11 @@ class EntryViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<EntryUiState>(EntryUiState.Loading)
     val uiState: StateFlow<EntryUiState> = _uiState.asStateFlow()
 
-    private val history = UndoHistory<String>()
+    /** The WYSIWYG editor. The screen renders it directly; its edits flow back here through [onEditorEdit]. */
+    val editor = BlockEditor(now = clock::millis)
+
+    /** Undo for the Markdown source mode, which edits the body as plain text. */
+    private val sourceHistory = UndoHistory<String>()
     private val autosaver = Autosaver<Entry>(applicationScope) { entries.save(it) }
 
     /** True when this screen started the entry, so leaving it empty discards it rather than trashing it. */
@@ -71,11 +93,18 @@ class EntryViewModel @Inject constructor(
     /** True once anything has been changed in this session. Untouched entries are never rewritten. */
     private var dirty = false
 
-    /** True once the entry has a row in the database. A new entry gets one with its first character. */
+    /** True once the entry has a row in the database. A new entry gets one with its first character or photo. */
     private var stored = false
     private var closed = false
 
+    /**
+     * Attachments the body referred to at some point in this session. Those it no longer refers to when the
+     * screen closes are deleted; until then, undo can bring them back.
+     */
+    private val sessionAttachmentIds = mutableSetOf<String>()
+
     init {
+        editor.onEdit = ::onEditorEdit
         viewModelScope.launch { load() }
     }
 
@@ -98,12 +127,16 @@ class EntryViewModel @Inject constructor(
                 savedStateHandle[KEY_NEW_ENTRY_ID] = it.id
             }
         }
+        editor.load(entry.body)
+        sessionAttachmentIds += attachmentIdsIn(entry.body)
         _uiState.value = EntryUiState.Editing(
             entry = entry,
             journals = journals.observeJournals().first(),
             knownTags = entries.observeTags().first(),
             canUndo = false,
             canRedo = false,
+            // Existing entries open for reading; a new one opens ready to type.
+            mode = if (isNew || entry.body.isBlank()) EditorMode.Rich else EditorMode.Read,
         )
         journals.observeJournals().onEach { list ->
             updateEditing {
@@ -113,6 +146,9 @@ class EntryViewModel @Inject constructor(
             }
         }.launchIn(viewModelScope)
         entries.observeTags().onEach { list -> updateEditing { it.copy(knownTags = list) } }.launchIn(viewModelScope)
+        attachments.observeForEntry(entry.id)
+            .onEach { list -> updateEditing { state -> state.copy(attachments = list.associateBy { it.id }) } }
+            .launchIn(viewModelScope)
     }
 
     private suspend fun newEntry(id: String): Entry {
@@ -132,22 +168,106 @@ class EntryViewModel @Inject constructor(
         )
     }
 
+    // --- Body ---
+
+    private fun onEditorEdit() {
+        val body = editor.toMarkdown()
+        sessionAttachmentIds += editor.attachmentIds()
+        edit { it.copy(body = body) }
+        refreshUndo()
+    }
+
+    /** A change from the Markdown source field. */
     fun onBodyChange(body: String) {
-        val state = _uiState.value as? EntryUiState.Editing ?: return
+        val state = editingState() ?: return
         if (body == state.entry.body) return
-        history.record(state.entry.body, clock.millis())
+        sourceHistory.record(state.entry.body, clock.millis())
+        sessionAttachmentIds += attachmentIdsIn(body)
         edit { it.copy(body = body) }
     }
 
-    fun undo() = applyHistory { history.undo(it) }
+    fun setMode(mode: EditorMode) {
+        val state = editingState() ?: return
+        if (mode == state.mode) return
+        when {
+            mode == EditorMode.Source -> sourceHistory.clear()
+            // The editor starts again from the text as the source field left it.
+            state.mode == EditorMode.Source -> editor.load(state.entry.body)
+        }
+        updateEditing { it.copy(mode = mode) }
+        refreshUndo()
+    }
 
-    fun redo() = applyHistory { history.redo(it) }
+    fun undo() {
+        if (editingState()?.mode == EditorMode.Source) applySourceHistory { sourceHistory.undo(it) } else editor.undo()
+    }
 
-    private fun applyHistory(step: (String) -> String?) {
-        val state = _uiState.value as? EntryUiState.Editing ?: return
+    fun redo() {
+        if (editingState()?.mode == EditorMode.Source) applySourceHistory { sourceHistory.redo(it) } else editor.redo()
+    }
+
+    private fun applySourceHistory(step: (String) -> String?) {
+        val state = editingState() ?: return
         val body = step(state.entry.body) ?: return
         edit { it.copy(body = body) }
     }
+
+    private fun refreshUndo() = updateEditing { state ->
+        if (state.mode == EditorMode.Source) {
+            state.copy(canUndo = sourceHistory.canUndo, canRedo = sourceHistory.canRedo)
+        } else {
+            state.copy(canUndo = editor.canUndo.value, canRedo = editor.canRedo.value)
+        }
+    }
+
+    // --- Photos ---
+
+    /**
+     * Copies the photos at [uris] into the entry and inserts them at the caret. [afterCopy] runs once the files
+     * are copied, whatever the outcome; the camera uses it to delete its temporary file.
+     */
+    fun addPhotos(uris: List<Uri>, afterCopy: (() -> Unit)? = null) {
+        if (uris.isEmpty()) {
+            afterCopy?.invoke()
+            return
+        }
+        updateEditing { it.copy(addingPhotos = true) }
+        viewModelScope.launch {
+            val added = mutableListOf<String>()
+            var failed = false
+            for (uri in uris) {
+                val entry = editingState()?.entry ?: break
+                runCatching { attachments.addPhoto(entry, uri) }
+                    .onSuccess {
+                        added += it.id
+                        stored = true
+                    }
+                    .onFailure { failed = true }
+            }
+            afterCopy?.invoke()
+            sessionAttachmentIds += added
+            val state = editingState()
+            when (state?.mode) {
+                EditorMode.Source -> onBodyChange(
+                    state.entry.body.trimEnd() + added.joinToString("") { "\n\n![](${AttachmentUri.of(it)})" } + "\n",
+                )
+                null -> Unit
+                else -> {
+                    if (state.mode == EditorMode.Read) updateEditing { it.copy(mode = EditorMode.Rich) }
+                    editor.insertAttachments(added)
+                }
+            }
+            updateEditing {
+                it.copy(addingPhotos = false, message = if (failed) EntryMessage.PhotoFailed else it.message)
+            }
+        }
+    }
+
+    fun showMessage(message: EntryMessage) = updateEditing { it.copy(message = message) }
+
+    fun messageShown() = updateEditing { it.copy(message = null) }
+
+    // --- Metadata ---
 
     fun toggleFavorite() = edit { it.copy(isFavorite = !it.isFavorite) }
 
@@ -182,9 +302,7 @@ class EntryViewModel @Inject constructor(
             if (entry.tags.any { it.name.equals(trimmed, ignoreCase = true) }) {
                 entry
             } else {
-                val known = (_uiState.value as? EntryUiState.Editing)
-                    ?.knownTags
-                    ?.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
+                val known = editingState()?.knownTags?.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
                 // A blank ID tells the repository to match the tag by name or create it.
                 entry.copy(
                     tags = (entry.tags + (known ?: Tag(id = "", name = trimmed))).sortedBy { it.name.lowercase() },
@@ -197,13 +315,15 @@ class EntryViewModel @Inject constructor(
         entry.copy(tags = entry.tags.filterNot { it.name.equals(tag.name, ignoreCase = true) })
     }
 
+    // --- Lifecycle ---
+
     /** Writes pending edits now; called when the screen stops. */
     fun flush() {
         autosaver.flush()
     }
 
     fun moveToTrash() {
-        val state = _uiState.value as? EntryUiState.Editing ?: return
+        val state = editingState() ?: return
         closed = true
         val entry = state.entry
         // The pending save goes first so it cannot resurrect the entry after it is trashed.
@@ -220,15 +340,20 @@ class EntryViewModel @Inject constructor(
     override fun onCleared() {
         if (closed) return
         closed = true
-        val state = _uiState.value as? EntryUiState.Editing ?: return
+        val state = editingState() ?: return
         val entry = state.entry
+        val removed = sessionAttachmentIds - attachmentIdsIn(entry.body).toSet()
         autosaver.flush {
             when {
-                !stored || !entry.isDraft -> Unit
-                // Nothing worth keeping was ever written.
-                isNew -> entries.deleteDraft(entry.id)
-                // An existing entry emptied by the user goes to the trash, where it can still be restored.
-                dirty -> entries.trash(entry.id)
+                !stored -> Unit
+                // Nothing worth keeping was ever written; deleting the row takes its attachments with it.
+                isNew && entry.isDraft -> entries.deleteDraft(entry.id)
+                else -> {
+                    // Photos taken out of the body in this session go; undo can no longer bring them back.
+                    attachments.delete(entry.id, removed)
+                    // An existing entry emptied by the user goes to the trash, where it can still be restored.
+                    if (entry.isDraft && dirty) entries.trash(entry.id)
+                }
             }
         }
     }
@@ -240,7 +365,11 @@ class EntryViewModel @Inject constructor(
             val next = transform(state.entry)
             if (next == state.entry) return@updateEditing state
             changed = next
-            state.copy(entry = next, canUndo = history.canUndo, canRedo = history.canRedo)
+            if (state.mode == EditorMode.Source) {
+                state.copy(entry = next, canUndo = sourceHistory.canUndo, canRedo = sourceHistory.canRedo)
+            } else {
+                state.copy(entry = next)
+            }
         }
         val entry = changed ?: return
         dirty = true
@@ -250,11 +379,17 @@ class EntryViewModel @Inject constructor(
         autosaver.schedule(entry)
     }
 
+    private fun editingState() = _uiState.value as? EntryUiState.Editing
+
     private inline fun updateEditing(crossinline transform: (EntryUiState.Editing) -> EntryUiState.Editing) {
         _uiState.update { state -> if (state is EntryUiState.Editing) transform(state) else state }
     }
 
     private companion object {
         const val KEY_NEW_ENTRY_ID = "newEntryId"
+        val attachmentReference = Regex("""yantja://attachment/([0-9A-Za-z]+)""")
+
+        fun attachmentIdsIn(markdown: String): List<String> =
+            attachmentReference.findAll(markdown).map { it.groupValues[1] }.toList()
     }
 }

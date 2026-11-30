@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Paths the FileProvider may grant. Only the camera's capture directory: a camera app writes the new photo
+    there, then Yantja copies it into the media store and deletes it. Attachments themselves are not shared yet.
+-->
+<paths>
+    <cache-path name="camera" path="camera/" />
+</paths>

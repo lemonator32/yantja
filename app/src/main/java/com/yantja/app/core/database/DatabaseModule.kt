@@ -16,7 +16,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): YantjaDatabase =
-        Room.databaseBuilder(context, YantjaDatabase::class.java, YantjaDatabase.NAME).build()
+        Room.databaseBuilder(context, YantjaDatabase::class.java, YantjaDatabase.NAME)
+            .addMigrations(*ALL_MIGRATIONS)
+            .build()
 }
 
 @Module
@@ -30,4 +32,7 @@ object DaoModule {
 
     @Provides
     fun provideTagDao(database: YantjaDatabase): TagDao = database.tagDao()
+
+    @Provides
+    fun provideAttachmentDao(database: YantjaDatabase): AttachmentDao = database.attachmentDao()
 }

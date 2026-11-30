@@ -1,4 +1,4 @@
-package com.yantja.app.feature.entry
+package com.yantja.app.feature.editor
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -8,9 +8,17 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+// The first photo is looked up per row; the attachment index on entryId keeps that cheap for a page of 50.
+private const val FIRST_PHOTO = """
+    FROM attachment a WHERE a.entryId = e.id AND a.kind = 'photo' AND a.sha256 IS NOT NULL
+    ORDER BY a.sortOrder, a.createdAt LIMIT 1
+"""
+
 private const val SUMMARY_COLUMNS = """
     e.id, e.journalId, j.name AS journalName, j.color AS journalColor, e.preview, e.entryAt, e.timeZone,
-    e.localDate, e.isAllDay, e.isFavorite, e.deletedAt
+    e.localDate, e.isAllDay, e.isFavorite, e.deletedAt,
+    (SELECT a.sha256 $FIRST_PHOTO) AS photoSha256,
+    (SELECT a.extension $FIRST_PHOTO) AS photoExtension
 """
 
 @Dao

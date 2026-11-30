@@ -6,6 +6,11 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+# Markdown round-trip fixtures are byte-exact test data: trailing whitespace and final newlines are the point.
+[app/src/test/resources/markdown/**]
+trim_trailing_whitespace = false
+insert_final_newline = unset
+
 [*.{kt,kts}]
 indent_size = 4
 indent_style = space

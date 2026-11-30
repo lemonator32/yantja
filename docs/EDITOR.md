@@ -93,6 +93,33 @@ interface EditorState {
 
 That keeps the implementation replaceable, and it lets the M1 plain-text field live on as a "Markdown source" mode that users can switch to at any time.
 
+## As built (M2)
+
+The decision below came out as option 4: a block editor on `BasicTextField`. Compose Rich Editor was not adopted, because a whole-document model cannot write untouched blocks back from their source, which the round-trip rule requires.
+
+| Piece | Where |
+| --- | --- |
+| Block model, `RichText` (inline spans, no Compose dependency) | `core/markdown/Blocks.kt`, `RichText.kt` |
+| Parser: commonmark-java with source spans; top-level nodes and list items become blocks | `core/markdown/MarkdownParser.kt` |
+| Serializer: untouched blocks verbatim, separators reused between original neighbours, edited blocks canonical | `core/markdown/MarkdownSerializer.kt` |
+| Editing rules: split, merge, shortcuts, toggles, paste, attachments, undo | `feature/editor/BlockEditor.kt` (implements `EditorState`) |
+| Rendering: one row per block in a `LazyColumn`, reading and editing | `feature/editor/BlockEditorView.kt` |
+
+How it meets the round-trip rule:
+
+- **A block that would not survive regeneration becomes raw.** When parsing, each block's canonical Markdown is parsed again; if the model differs, the block is kept as a `RawBlock` instead. For a list, the whole list becomes raw, because its items depend on each other's indentation. So regenerating a block never changes what it means, and anything the editor cannot represent is still editable as source.
+- **List items keep their marker and indentation.** An edited item is regenerated with its original marker character (`*`, `+`, `)`…), at its original column when that still nests the same way.
+- **Line endings follow the document.** A CRLF entry gets CRLF in regenerated blocks.
+- **Typed text is not reinterpreted.** Characters that would read as Markdown (`*`, `#` at line start, `2024.` at line start…) are escaped when a block is regenerated.
+
+Behaviour worth knowing:
+
+- Each text field shows an invisible zero-width space before its text, so that the soft keyboard has something to delete when Backspace is pressed at the start of a block. The editor never stores it.
+- Markdown shortcuts run only after IME composition commits. Inline shortcuts (`**bold**`) do not apply inside code, raw source or links.
+- Pasting text with line breaks reads it as Markdown and splits it into blocks.
+- Selection is limited to one block (see "What makes the block approach hard"). The Markdown source mode, in the entry screen's menu, is the way to copy or edit across blocks.
+- Existing entries open for reading; links open, checkboxes tick, and tapping text starts editing at that block. New entries open ready to type.
+
 ## Build or adopt
 
 Decide in the first week of M2 with a spike, not by opinion.

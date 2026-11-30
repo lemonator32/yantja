@@ -1,5 +1,6 @@
 package com.yantja.app.feature.timeline
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -34,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -48,6 +52,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import coil3.compose.AsyncImage
 import com.yantja.app.R
 import com.yantja.app.core.model.EntrySummary
 import com.yantja.app.core.model.Journal
@@ -55,6 +60,7 @@ import com.yantja.app.core.ui.CenteredMessage
 import com.yantja.app.core.ui.Formatting
 import com.yantja.app.core.ui.JournalColorDot
 import com.yantja.app.core.ui.currentLocale
+import com.yantja.app.core.ui.rememberMediaFile
 
 @Composable
 fun TimelineRoute(
@@ -255,6 +261,18 @@ private fun EntryRow(entry: EntrySummary, onClick: () -> Unit) {
                     )
                 }
             }
+        }
+        entry.firstPhoto?.let { photo ->
+            AsyncImage(
+                model = rememberMediaFile(photo),
+                // Decorative: the row's text already describes the entry.
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            )
         }
     }
 }

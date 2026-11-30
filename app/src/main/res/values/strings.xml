@@ -51,6 +51,48 @@
     <string name="entry_search_time_zones">Search time zones</string>
     <string name="entry_choose_time">Time</string>
     <string name="entry_choose_journal">Journal</string>
+    <string name="entry_edit">Edit</string>
+    <string name="entry_done">Done</string>
+    <string name="entry_source_mode">Edit as Markdown</string>
+    <string name="entry_rich_mode">Edit formatted text</string>
+    <string name="entry_adding_photos">Adding photos…</string>
+    <string name="entry_photo_failed">Some photos could not be added.</string>
+    <string name="entry_camera_unavailable">No camera app is available.</string>
+
+    <!-- Editor -->
+    <string name="editor_add_photo">Add photos</string>
+    <string name="editor_take_photo">Take photo</string>
+    <string name="editor_bold">Bold</string>
+    <string name="editor_italic">Italic</string>
+    <string name="editor_strikethrough">Strikethrough</string>
+    <string name="editor_code">Inline code</string>
+    <string name="editor_link">Link</string>
+    <string name="editor_heading_1">Heading 1</string>
+    <string name="editor_heading_2">Heading 2</string>
+    <string name="editor_heading_3">Heading 3</string>
+    <string name="editor_bullet_list">Bulleted list</string>
+    <string name="editor_numbered_list">Numbered list</string>
+    <string name="editor_checklist">Checklist</string>
+    <string name="editor_indent">Indent</string>
+    <string name="editor_outdent">Outdent</string>
+    <string name="editor_quote">Quote</string>
+    <string name="editor_code_block">Code block</string>
+    <string name="editor_divider">Divider</string>
+    <string name="editor_check">Mark done</string>
+    <string name="editor_uncheck">Mark not done</string>
+    <string name="editor_photo">Photo</string>
+    <string name="editor_photo_loading">Loading photo…</string>
+    <string name="editor_photo_missing">Photo not available</string>
+    <string name="editor_move_up">Move up</string>
+    <string name="editor_move_down">Move down</string>
+    <string name="editor_remove_photo">Remove photo</string>
+    <string name="editor_link_title">Link</string>
+    <string name="editor_link_url">Web address</string>
+    <string name="editor_link_remove">Remove link</string>
+
+    <!-- Photo viewer -->
+    <string name="photo_viewer_close">Close</string>
+    <string name="photo_viewer_position">Photo %1$d of %2$d</string>
 
     <!-- Journals -->
     <string name="journals_title">Journals</string>

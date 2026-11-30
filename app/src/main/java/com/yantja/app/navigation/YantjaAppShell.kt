@@ -97,7 +97,12 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                     onOpenTrash = { navController.navigate(TrashRoute) },
                 )
             }
-            composable<EntryRoute> { EntryScreenRoute(onBack = { navController.popBackStack() }) }
+            composable<EntryRoute> {
+                EntryScreenRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
+                )
+            }
             composable<JournalsRoute> { JournalsScreenRoute(onBack = { navController.popBackStack() }) }
             composable<TrashRoute> { TrashScreenRoute(onBack = { navController.popBackStack() }) }
         }

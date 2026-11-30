@@ -1,4 +1,4 @@
-package com.yantja.app.feature.entry
+package com.yantja.app.feature.editor
 
 /**
  * Undo and redo for one editing session. Edits closer together than [coalesceMillis] form a single step,
@@ -12,15 +12,24 @@ class UndoHistory<T>(private val limit: Int = 200, private val coalesceMillis: L
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
 
-    /** Call before applying an edit, with the value as it was before the edit. */
-    fun record(before: T, nowMillis: Long) {
+    /**
+     * Call before applying an edit, with the value as it was before the edit. An edit with [coalesce] false
+     * (splitting a paragraph, toggling bold) is always its own step, and so is the edit after it.
+     */
+    fun record(before: T, nowMillis: Long, coalesce: Boolean = true) {
         val last = lastEditAt
-        if (last == null || nowMillis - last > coalesceMillis || undoStack.isEmpty()) {
+        if (!coalesce || last == null || nowMillis - last > coalesceMillis || undoStack.isEmpty()) {
             undoStack.addLast(before)
             if (undoStack.size > limit) undoStack.removeFirst()
         }
-        lastEditAt = nowMillis
+        lastEditAt = if (coalesce) nowMillis else null
         redoStack.clear()
+    }
+
+    fun clear() {
+        undoStack.clear()
+        redoStack.clear()
+        lastEditAt = null
     }
 
     /** Returns the value to show, or null when there is nothing to undo. */

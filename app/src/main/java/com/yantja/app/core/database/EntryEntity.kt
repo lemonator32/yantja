@@ -101,4 +101,6 @@ data class EntrySummaryRow(
     val isAllDay: Boolean,
     val isFavorite: Boolean,
     val deletedAt: Long?,
+    val photoSha256: String?,
+    val photoExtension: String?,
 )
