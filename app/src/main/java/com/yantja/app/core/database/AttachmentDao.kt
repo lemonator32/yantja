@@ -30,6 +30,47 @@ interface AttachmentDao {
     @Query("SELECT DISTINCT sha256 FROM attachment WHERE sha256 IS NOT NULL")
     suspend fun referencedHashes(): List<String>
 
+    @Query("SELECT * FROM attachment WHERE entryId = :entryId")
+    suspend fun getForEntry(entryId: String): List<AttachmentEntity>
+
+    @Query("SELECT * FROM attachment WHERE id IN (:ids)")
+    suspend fun getAll(ids: List<String>): List<AttachmentEntity>
+
+    /** Missing attachments an import is waiting to fill with the file whose MD5 is [md5]. */
+    @Query("SELECT * FROM attachment WHERE sourceMd5 = :md5 AND sha256 IS NULL")
+    suspend fun missingWithMd5(md5: String): List<AttachmentEntity>
+
+    @Query("UPDATE attachment SET sha256 = :sha256, extension = :extension, sizeBytes = :sizeBytes WHERE id = :id")
+    suspend fun fillMedia(id: String, sha256: String, extension: String, sizeBytes: Long)
+
+    /** Updates everything about an imported attachment except its file. */
+    @Query(
+        """
+        UPDATE attachment SET kind = :kind, mimeType = :mimeType, width = :width, height = :height,
+            durationMs = :durationMs, sortOrder = :sortOrder, capturedAt = :capturedAt, latitude = :latitude,
+            longitude = :longitude, sourceMd5 = :sourceMd5, extrasJson = :extrasJson
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateImported(
+        id: String,
+        kind: String,
+        mimeType: String,
+        width: Int?,
+        height: Int?,
+        durationMs: Long?,
+        sortOrder: Int,
+        capturedAt: Long?,
+        latitude: Double?,
+        longitude: Double?,
+        sourceMd5: String?,
+        extrasJson: String?,
+    )
+
+    /** Attachment rows of [entryIds] still without a file. Callers keep [entryIds] under SQLite's variable limit. */
+    @Query("SELECT * FROM attachment WHERE entryId IN (:entryIds) AND sha256 IS NULL ORDER BY entryId, sortOrder")
+    suspend fun missingIn(entryIds: List<String>): List<AttachmentEntity>
+
     /** Used when an attachment is added to an entry that has no row yet; never overwrites one. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertEntryIfAbsent(entry: EntryEntity)

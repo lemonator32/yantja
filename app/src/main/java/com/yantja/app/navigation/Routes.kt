@@ -26,3 +26,6 @@ data object JournalsRoute
 
 @Serializable
 data object TrashRoute
+
+@Serializable
+data object ImportRoute

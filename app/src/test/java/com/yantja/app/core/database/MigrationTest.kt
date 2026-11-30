@@ -68,6 +68,44 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate2To3_keepsAttachments_andAddsImportSessions() = runBlocking {
+        createFromSchema(version = 2) { db ->
+            db.execSQL(
+                "INSERT INTO journal (id, name, color, sortOrder, createdAt, modifiedAt) " +
+                    "VALUES ('J1', 'Journal', 0, 0, 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, journalId, body, preview, entryAt, timeZone, isAllDay, localDate, " +
+                    "isFavorite, isPinned, isDraft, createdAt, modifiedAt) " +
+                    "VALUES ('E1', 'J1', 'x', 'x', 1, 'UTC', 0, '1970-01-01', 0, 0, 0, 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO attachment (id, entryId, kind, sha256, extension, mimeType, sizeBytes, sortOrder, " +
+                    "sourceMd5, createdAt) VALUES ('A1', 'E1', 'photo', NULL, 'jpeg', 'image/jpeg', 0, 0, 'abc', 1)",
+            )
+        }
+
+        val database = Room.databaseBuilder(context, YantjaDatabase::class.java, name)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals("A1", database.attachmentDao().missingWithMd5("abc").single().id)
+            database.importSessionDao().upsert(
+                ImportSessionEntity(
+                    id = "S1", source = "dayone", fileName = "export.zip", startedAt = 1, finishedAt = null,
+                    status = "running", entriesCreated = 0, entriesUpdated = 0, entriesSkipped = 0,
+                    entriesSkippedTrashed = 0, mediaImported = 0, mediaMissing = 0, warningsJson = "[]",
+                ),
+            )
+            database.importSessionDao().markRunningInterrupted()
+            assertEquals("interrupted", database.importSessionDao().get("S1")?.status)
+        } finally {
+            database.close()
+        }
+    }
+
     private fun createFromSchema(version: Int, fill: (SQLiteDatabase) -> Unit) {
         val schemaFile = File("schemas/${YantjaDatabase::class.java.name}/$version.json")
         val schema = Json.parseToJsonElement(schemaFile.readText()).jsonObject["database"]!!.jsonObject

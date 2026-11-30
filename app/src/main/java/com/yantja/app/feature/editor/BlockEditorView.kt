@@ -74,6 +74,7 @@ import com.yantja.app.core.markdown.DividerBlock
 import com.yantja.app.core.markdown.RawBlock
 import com.yantja.app.core.markdown.TextBlock
 import com.yantja.app.core.model.Attachment
+import com.yantja.app.core.model.AttachmentKind
 import com.yantja.app.core.ui.rememberMediaFile
 
 /** What the editor needs from the screen around it. */
@@ -384,7 +385,9 @@ private fun AttachmentRow(
         Box {
             val media = attachment?.media
             val shape = RoundedCornerShape(8.dp)
-            if (media != null) {
+            if (attachment != null && attachment.kind != AttachmentKind.Photo) {
+                MediaAttachmentCard(attachment, block.caption)
+            } else if (media != null) {
                 AsyncImage(
                     model = rememberMediaFile(media),
                     contentDescription = description,

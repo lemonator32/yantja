@@ -220,6 +220,22 @@ Stored in `import_session` and shown at the end: entries created, updated and sk
 - **Properties.** Importing twice changes nothing the second time. Importing, editing in Yantja, and re-importing keeps the edit. Interrupting pass 2 and re-running completes the import.
 - **Scale.** A generated archive of 20,000 entries and 20 GB imports within the memory limits of a 4 GB device.
 
+## As built (M3)
+
+Where the implementation differs from or adds to the design above.
+
+- **Package.** `feature/importer` holds the source-neutral pieces (`ImportModels`, `ImportRepository`, `DayOneImportWorker`, the screen); `feature/importer/dayone` holds `DayOneArchive`, `DayOneTextConverter`, `DayOneMapper` and `DayOneImporter`. There are no `@Serializable` Day One models: each entry is read into a `JsonObject` (by `android.util.JsonReader`, streaming over the `entries` array) and the mapper picks fields out of it, so unknown keys go to `extrasJson` without a second decode.
+- **Entry cap.** A single entry larger than 64 M characters ends its journal file with an `UnreadableJournal` warning.
+- **Unreferenced media and media-only entries.** Media the text does not mention is appended to the body as `![](yantja://attachment/<id>)` references, so it shows after the text, and an entry with only media is not a hidden draft.
+- **Attachment IDs.** An attachment keeps its Day One identifier as its ID, unless that ID belongs to another entry's attachment, in which case it gets a new ID. On re-import, the existing row with the same `sourceId` on that entry is reused.
+- **Updates.** An update from a newer export keeps the entry's current journal (the user may have moved it) and its `createdAt`.
+- **Escapes.** `removeRedundantEscapes` leaves alone lines inside or opening fenced code, indented code, and any line with a backtick or `<`. It keeps an escape when only indentation or block markers precede it on the line. It keeps `!` before `[`, parentheses on a line with brackets, `.` that could form a domain name, and closing heading `#`s. A test renders a generated corpus with the app's commonmark configuration before and after, and requires identical HTML.
+- **Space.** Before each media file, free space must exceed the file's size plus 50 MB; otherwise the import stops with status `failed` and an `out-of-space` warning.
+- **Sessions.** `import_session` (schema version 3) stores counts, status and up to 2,000 warnings as JSON. At startup, sessions left `running` become `interrupted`; WorkManager reruns the worker, which marks its session running again.
+- **Background.** The import runs as an expedited `CoroutineWorker` in the foreground with a `dataSync` notification. The file's read permission is made persistent so that a restarted worker can reopen it. Cancelling marks the session `cancelled`; importing the same file again carries on.
+- **Viewing media.** Video, audio and PDF attachments render as cards that open the file in another app through the FileProvider (`files/media/`, read-only, per file). Inline players are left for later.
+- **Not yet verified against a real export.** The field names above still need checking against current exports from iOS/macOS, Android and web.
+
 ## Later: other sources
 
 The importer package is laid out so that other sources (a folder of Markdown files, Journey, Diarium) can sit beside `dayone` and share the media store, progress reporting, `import_session` and report screen. Do not generalise until the second importer is actually being written.

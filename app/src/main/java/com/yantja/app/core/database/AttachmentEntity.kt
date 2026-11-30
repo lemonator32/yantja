@@ -5,7 +5,10 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** The `attachment` table from docs/DATA_MODEL.md. Added in database version 2. */
+/**
+ * The `attachment` table from docs/DATA_MODEL.md. Added in database version 2; version 3 indexes `sourceMd5`,
+ * which an import looks up once per media file.
+ */
 @Entity(
     tableName = "attachment",
     foreignKeys = [
@@ -16,7 +19,7 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("entryId"), Index("sha256")],
+    indices = [Index("entryId"), Index("sha256"), Index("sourceMd5")],
 )
 data class AttachmentEntity(
     @PrimaryKey val id: String,

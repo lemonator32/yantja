@@ -91,7 +91,9 @@ An FTS virtual table over `entry.body`, kept in sync by Room (`@Fts4(contentEnti
 
 ### `import_session` (M3)
 
-Records each import: `id`, `source`, `startedAt`, `finishedAt`, `status`, counts of entries created/updated/skipped, media imported/missing, and a JSON list of warnings. It backs the import report screen and lets an interrupted import be recognised and re-run.
+Records each import: `id`, `source`, `fileName`, `startedAt`, `finishedAt`, `status` (`running`, `completed`, `failed`, `cancelled`, `interrupted`), counts of entries created/updated/skipped/skipped-because-trashed, media imported/missing, and `warningsJson`, a JSON list of warnings (capped at 2,000). It backs the import report screen and lets an interrupted import be recognised and re-run.
+
+Schema version 3 adds this table and an index on `attachment.sourceMd5`, which the import's media pass looks up once per file (`MIGRATION_2_3`).
 
 ## Domain models
 

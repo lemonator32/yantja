@@ -30,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import com.yantja.app.R
 import com.yantja.app.feature.calendar.CalendarScreen
 import com.yantja.app.feature.entry.EntryRoute as EntryScreenRoute
+import com.yantja.app.feature.importer.ImportRoute as ImportScreenRoute
 import com.yantja.app.feature.journals.JournalsRoute as JournalsScreenRoute
 import com.yantja.app.feature.map.MapScreen
 import com.yantja.app.feature.settings.SettingsRoute as SettingsScreenRoute
@@ -53,7 +54,7 @@ enum class TopLevelDestination(
 fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    // The entry, journals and trash screens are full-screen; only top-level destinations show the bar.
+    // The entry, journals, trash and import screens are full-screen; only top-level destinations show the bar.
     val showBottomBar = currentDestination == null ||
         TopLevelDestination.entries.any { currentDestination.isOn(it) }
 
@@ -95,6 +96,13 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                 SettingsScreenRoute(
                     onOpenJournals = { navController.navigate(JournalsRoute) },
                     onOpenTrash = { navController.navigate(TrashRoute) },
+                    onOpenImport = { navController.navigate(ImportRoute) },
+                )
+            }
+            composable<ImportRoute> {
+                ImportScreenRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
                 )
             }
             composable<EntryRoute> {

@@ -130,9 +130,84 @@
     <string name="settings_journals_summary">Create, rename, recolour, reorder</string>
     <string name="settings_trash">Trash</string>
     <string name="settings_trash_summary">Restore deleted journals and entries</string>
+    <string name="settings_import">Import from Day One</string>
+    <string name="settings_import_summary">Bring in journals from a Day One JSON export</string>
     <string name="settings_debug_header">Debug</string>
     <string name="settings_sample_data">Generate sample entries</string>
     <string name="settings_sample_data_summary">Adds 1,000 generated entries over five years in three sample journals</string>
     <string name="settings_sample_data_working">Generating…</string>
     <string name="settings_sample_data_done">Sample entries added.</string>
+
+    <!-- Video, audio and PDF attachments -->
+    <string name="editor_media_video">Video</string>
+    <string name="editor_media_audio">Audio recording</string>
+    <string name="editor_media_pdf">PDF document</string>
+    <string name="editor_media_missing">File missing: not in the imported export</string>
+    <string name="editor_media_no_app">No app on this device can open this file.</string>
+
+    <!-- Import -->
+    <string name="import_title">Import from Day One</string>
+    <string name="import_intro">Yantja imports Day One\'s JSON export: a zip file with your entries and their photos, videos, audio and PDFs. Importing the same export again adds nothing twice, and does not overwrite entries you have edited here since.</string>
+    <string name="import_tips_header">Before you export</string>
+    <string name="import_tip_json">Export as JSON. In Day One: Settings → Import/Export on iPhone and iPad, File → Export on Mac, Settings → Export on Android, Journal Settings → Export Journal on the web and Windows.</string>
+    <string name="import_tip_media">Include media. On the web and Windows, choose the option that includes it.</string>
+    <string name="import_tip_android">On Android, turn off “Optimize Local Media Storage” first and let Day One finish syncing, or the export will have reduced or missing media.</string>
+    <string name="import_tip_warnings">If Day One warns that some media could not be downloaded, those files will be missing here too. Yantja lists them after importing.</string>
+    <string name="import_tip_web">Web and Windows exports sometimes fail or produce an empty zip. If that happens, export from the iPhone, iPad or Mac app.</string>
+    <string name="import_choose_file">Choose export file</string>
+    <string name="import_reading">Reading %1$s…</string>
+    <string name="import_unreadable">This file could not be read as a Day One JSON export.</string>
+    <string name="import_no_journals">This file holds no Day One journals. Check that you exported as JSON.</string>
+    <plurals name="import_summary_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <plurals name="import_summary_media">
+        <item quantity="one">%d media file</item>
+        <item quantity="other">%d media files</item>
+    </plurals>
+    <string name="import_journal_counts">%1$s · %2$s</string>
+    <string name="import_target_label">Import into</string>
+    <string name="import_target_new">New journal “%1$s”</string>
+    <string name="import_target_existing">%1$s</string>
+    <string name="import_target_skip">Don\'t import</string>
+    <plurals name="import_preview_problems">
+        <item quantity="one">%d part of this file could not be read and will be left out.</item>
+        <item quantity="other">%d parts of this file could not be read and will be left out.</item>
+    </plurals>
+    <string name="import_start">Import</string>
+    <string name="import_choose_other">Choose another file</string>
+    <string name="import_cancel">Stop import</string>
+    <string name="import_phase_reading">Starting…</string>
+    <string name="import_phase_entries">Importing entries…</string>
+    <string name="import_phase_media">Importing media…</string>
+    <string name="import_running_note">You can leave this screen; the import carries on in the background.</string>
+    <string name="import_progress_counts">%1$d entries, %2$d media files so far</string>
+    <string name="import_done_title">Import finished</string>
+    <string name="import_failed_title">Import stopped</string>
+    <string name="import_cancelled_title">Import stopped</string>
+    <string name="import_interrupted_title">Import interrupted</string>
+    <string name="import_failed_space">There is not enough storage space. Free some up, then import the same file again to carry on where it stopped.</string>
+    <string name="import_failed_read">The file could not be read to the end. Import it again to carry on where it stopped.</string>
+    <string name="import_cancelled_body">Import the same file again to carry on where it stopped.</string>
+    <string name="import_interrupted_body">Yantja was closed during the import. Import the same file again to carry on where it stopped.</string>
+    <string name="import_count_created">Entries added</string>
+    <string name="import_count_updated">Entries updated</string>
+    <string name="import_count_skipped">Entries already up to date</string>
+    <string name="import_count_trashed">Entries skipped because they are in the trash</string>
+    <string name="import_count_media">Media files imported</string>
+    <string name="import_count_missing">Media files missing</string>
+    <string name="import_warnings_header">Things to check</string>
+    <string name="import_warnings_more">…and %1$d more.</string>
+    <string name="import_warning_malformed">An entry could not be read and was left out (%1$s).</string>
+    <string name="import_warning_journal">Part of journal “%1$s” could not be read; the entries after that point were left out.</string>
+    <string name="import_warning_zone">Unknown time zone “%1$s”; the entry\'s time is shown in UTC.</string>
+    <string name="import_warning_placeholder">The text refers to media that is not in the export (%1$s).</string>
+    <string name="import_warning_missing">Media file missing from the export: %1$s.</string>
+    <string name="import_warning_fatal">The import stopped: %1$s</string>
+    <string name="import_open_entry">Open entry</string>
+    <string name="import_done">Done</string>
+    <string name="import_again">Import another file</string>
+    <string name="import_channel_name">Imports</string>
+    <string name="import_notification_title">Importing from Day One</string>
 </resources>

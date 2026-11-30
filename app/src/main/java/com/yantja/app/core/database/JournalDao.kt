@@ -20,6 +20,13 @@ interface JournalDao {
     @Query("SELECT * FROM journal WHERE id = :id")
     suspend fun get(id: String): JournalEntity?
 
+    /** The first active journal with this name, compared case-insensitively. */
+    @Query(
+        "SELECT * FROM journal WHERE deletedAt IS NULL AND name = :name COLLATE NOCASE " +
+            "ORDER BY sortOrder, createdAt LIMIT 1",
+    )
+    suspend fun findActiveByName(name: String): JournalEntity?
+
     // Upsert updates in place. REPLACE would delete the row first and cascade to the journal's entries.
     @Upsert
     suspend fun upsert(journal: JournalEntity)

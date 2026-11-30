@@ -117,6 +117,8 @@ Done when: every construct in the round-trip suite survives open → edit elsewh
 
 ### M3 — Day One import
 
+Status: implemented on branch `m3-dayone-import`; see [DAY_ONE_IMPORT.md](DAY_ONE_IMPORT.md#as-built-m3). Not yet checked against a real export (the "Done when" below still needs one). Video, audio and PDF open in the device's own player or viewer rather than inline players. Thumbnail generation is still deferred.
+
 - The importer described in [DAY_ONE_IMPORT.md](DAY_ONE_IMPORT.md).
 - Attachment types for video, audio and PDF, with simple inline players/viewers.
 - Import screen: pick file, preview (journals, entry and media counts), choose target journals, progress, final report.

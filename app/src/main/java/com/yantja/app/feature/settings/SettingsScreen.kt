@@ -26,6 +26,7 @@ import com.yantja.app.R
 fun SettingsRoute(
     onOpenJournals: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenImport: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -33,6 +34,7 @@ fun SettingsRoute(
         uiState = uiState,
         onOpenJournals = onOpenJournals,
         onOpenTrash = onOpenTrash,
+        onOpenImport = onOpenImport,
         onGenerateSampleData = viewModel::generateSampleData,
     )
 }
@@ -45,6 +47,7 @@ fun SettingsScreen(
     onOpenTrash: () -> Unit,
     onGenerateSampleData: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenImport: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -63,6 +66,13 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.settings_trash)) },
                     supportingContent = { Text(stringResource(R.string.settings_trash_summary)) },
                     modifier = Modifier.clickable(onClick = onOpenTrash),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_import)) },
+                    supportingContent = { Text(stringResource(R.string.settings_import_summary)) },
+                    modifier = Modifier.clickable(onClick = onOpenImport),
                 )
             }
             if (uiState.showDebugTools) {

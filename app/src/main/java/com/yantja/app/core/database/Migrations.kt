@@ -20,5 +20,20 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/** Version 3 (M3): the `import_session` table, and an index for matching imported media files to attachments. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `import_session` (`id` TEXT NOT NULL, `source` TEXT NOT NULL, " +
+                "`fileName` TEXT, `startedAt` INTEGER NOT NULL, `finishedAt` INTEGER, `status` TEXT NOT NULL, " +
+                "`entriesCreated` INTEGER NOT NULL, `entriesUpdated` INTEGER NOT NULL, " +
+                "`entriesSkipped` INTEGER NOT NULL, `entriesSkippedTrashed` INTEGER NOT NULL, " +
+                "`mediaImported` INTEGER NOT NULL, `mediaMissing` INTEGER NOT NULL, " +
+                "`warningsJson` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_attachment_sourceMd5` ON `attachment` (`sourceMd5`)")
+    }
+}
+
 /** Every migration, in order. The database builder and the migration test share this list. */
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2)
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

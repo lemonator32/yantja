@@ -6,8 +6,9 @@ import androidx.room.RoomDatabase
 /**
  * The app's single database. Schema: docs/DATA_MODEL.md.
  *
- * Version 1 shipped with M1; version 2 (M2) adds attachments. Every schema change needs a version bump, a
- * Migration in Migrations.kt and a migration test; destructive fallback is never enabled.
+ * Version 1 shipped with M1; version 2 (M2) adds attachments; version 3 (M3) adds import sessions. Every schema
+ * change needs a version bump, a Migration in Migrations.kt and a migration test; destructive fallback is never
+ * enabled.
  */
 @Database(
     entities = [
@@ -16,8 +17,9 @@ import androidx.room.RoomDatabase
         TagEntity::class,
         EntryTagCrossRef::class,
         AttachmentEntity::class,
+        ImportSessionEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class YantjaDatabase : RoomDatabase() {
@@ -28,6 +30,8 @@ abstract class YantjaDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
 
     abstract fun attachmentDao(): AttachmentDao
+
+    abstract fun importSessionDao(): ImportSessionDao
 
     companion object {
         const val NAME = "yantja.db"
