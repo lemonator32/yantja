@@ -18,6 +18,7 @@ The Gradle wrapper is checked in; do not install Gradle separately.
 ./gradlew test                 # JVM unit tests
 ./gradlew connectedAndroidTest # instrumented tests (needs a device)
 ./gradlew lint                 # Android lint
+./gradlew ktlintCheck          # Kotlin formatting check (ktlintFormat fixes most issues)
 ```
 
 On Windows use `gradlew.bat` in place of `./gradlew`.
