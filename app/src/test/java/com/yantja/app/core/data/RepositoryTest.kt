@@ -5,8 +5,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yantja.app.core.database.EntrySummaryRow
 import com.yantja.app.core.database.YantjaDatabase
 import com.yantja.app.core.model.Entry
+import com.yantja.app.core.model.EntryPoint
 import com.yantja.app.core.model.Ids
 import com.yantja.app.core.model.Journal
+import com.yantja.app.core.model.Location
 import com.yantja.app.core.model.Tag
 import com.yantja.app.testing.MutableClock
 import com.yantja.app.testing.inMemoryDatabase
@@ -265,6 +267,43 @@ class RepositoryTest {
 
         val found = entries.onThisDay(LocalDate.of(2026, 6, 15)).first()
         assertEquals(listOf(recent.id, old.id), found.map { it.id })
+    }
+
+    @Test
+    fun locatedEntries_returnsOnlyVisibleEntriesWithCoordinates() = runTest {
+        val journal = journals.create("Travel", 0)
+        val here = Location(latitude = 48.2, longitude = 16.37, placeName = "Vienna")
+        val located = entries.save(entry(journal).copy(location = here))
+        entries.save(entry(journal).copy(location = Location(placeName = "Name only")))
+        entries.save(entry(journal))
+        entries.save(entry(journal, body = " ").copy(location = here))
+        val trashed = entries.save(entry(journal).copy(location = here))
+        entries.trash(trashed.id)
+
+        assertEquals(listOf(EntryPoint(located.id, 48.2, 16.37)), entries.locatedEntries().first())
+        assertEquals(here, entries.get(located.id)!!.location)
+    }
+
+    @Test
+    fun summaries_returnsRequestedEntriesNewestFirst_acrossChunks() = runTest {
+        val journal = journals.create("Travel", 0)
+        val saved = (0 until 600).map { day ->
+            entries.save(
+                entry(
+                    journal,
+                    at = Instant.parse("2020-01-01T09:00:00Z").plus(Duration.ofDays(day.toLong())).toString(),
+                ),
+            )
+        }
+        val trashed = saved[5]
+        entries.trash(trashed.id)
+
+        val found = entries.summaries(saved.map { it.id } + "missing")
+
+        assertEquals(599, found.size)
+        assertEquals(saved.last().id, found.first().id)
+        assertEquals(saved.first().id, found.last().id)
+        assertTrue(found.none { it.id == trashed.id })
     }
 
     @Test

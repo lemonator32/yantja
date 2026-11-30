@@ -91,6 +91,9 @@ data class EntryWithTags(
 /** How many entries fall on one calendar day. */
 data class DayCountRow(val localDate: String, val count: Int)
 
+/** An entry's ID and coordinates, for the map. */
+data class EntryPointRow(val id: String, val latitude: Double, val longitude: Double)
+
 /** First and last `YYYY-MM-DD` with an entry; both null when there are none. */
 data class DateRangeRow(val firstDate: String?, val lastDate: String?)
 

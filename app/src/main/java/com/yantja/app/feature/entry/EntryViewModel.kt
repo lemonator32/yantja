@@ -10,11 +10,13 @@ import com.yantja.app.core.data.AttachmentRepository
 import com.yantja.app.core.data.DefaultJournalName
 import com.yantja.app.core.data.EntryRepository
 import com.yantja.app.core.data.JournalRepository
+import com.yantja.app.core.location.PlaceLookup
 import com.yantja.app.core.markdown.AttachmentUri
 import com.yantja.app.core.model.Attachment
 import com.yantja.app.core.model.Entry
 import com.yantja.app.core.model.Ids
 import com.yantja.app.core.model.Journal
+import com.yantja.app.core.model.Location
 import com.yantja.app.core.model.Tag
 import com.yantja.app.feature.editor.BlockEditor
 import com.yantja.app.feature.editor.UndoHistory
@@ -42,6 +44,12 @@ enum class EditorMode { Read, Rich, Source }
 /** One-off messages the screen shows and then acknowledges. */
 enum class EntryMessage { PhotoFailed, CameraUnavailable }
 
+/**
+ * What a newly added photo's EXIF says, offered to the user rather than applied: a [location] when the entry has
+ * none, a [date] when the photo was taken on another day. Either may be null, never both.
+ */
+data class PhotoSuggestion(val location: Location?, val date: LocalDate?)
+
 sealed interface EntryUiState {
     data object Loading : EntryUiState
 
@@ -58,6 +66,8 @@ sealed interface EntryUiState {
         val attachments: Map<String, Attachment> = emptyMap(),
         val addingPhotos: Boolean = false,
         val message: EntryMessage? = null,
+        /** Where and when an added photo says it was taken, offered when it differs from the entry. */
+        val photoSuggestion: PhotoSuggestion? = null,
         /** Set once the entry has gone to the trash; the screen acknowledges it by leaving. */
         val trashed: Boolean = false,
     ) : EntryUiState {
@@ -71,6 +81,7 @@ class EntryViewModel @Inject constructor(
     private val entries: EntryRepository,
     private val journals: JournalRepository,
     private val attachments: AttachmentRepository,
+    private val placeLookup: PlaceLookup,
     private val clock: Clock,
     @ApplicationScope private val applicationScope: CoroutineScope,
     @DefaultJournalName private val defaultJournalName: String,
@@ -237,12 +248,14 @@ class EntryViewModel @Inject constructor(
         updateEditing { it.copy(addingPhotos = true) }
         viewModelScope.launch {
             val added = mutableListOf<String>()
+            val photos = mutableListOf<Attachment>()
             var failed = false
             for (uri in uris) {
                 val entry = editingState()?.entry ?: break
                 runCatching { attachments.addPhoto(entry, uri) }
                     .onSuccess {
                         added += it.id
+                        photos += it
                         stored = true
                     }
                     .onFailure { failed = true }
@@ -261,10 +274,37 @@ class EntryViewModel @Inject constructor(
                 }
             }
             updateEditing {
-                it.copy(addingPhotos = false, message = if (failed) EntryMessage.PhotoFailed else it.message)
+                it.copy(
+                    addingPhotos = false,
+                    message = if (failed) EntryMessage.PhotoFailed else it.message,
+                    photoSuggestion = suggestionFrom(it.entry, photos) ?: it.photoSuggestion,
+                )
             }
         }
     }
+
+    /** The first photo with coordinates suggests a location; the first with a capture time suggests a day. */
+    private fun suggestionFrom(entry: Entry, photos: List<Attachment>): PhotoSuggestion? {
+        val located = photos.firstOrNull { it.latitude != null && it.longitude != null }
+        val location = located
+            ?.takeIf { entry.location?.hasCoordinates != true }
+            ?.let { Location(latitude = it.latitude, longitude = it.longitude) }
+        val date = photos.firstNotNullOfOrNull { it.capturedAt }
+            ?.atZone(entry.timeZone)
+            ?.toLocalDate()
+            ?.takeIf { it != entry.localDate }
+        return if (location == null && date == null) null else PhotoSuggestion(location, date)
+    }
+
+    /** Applies what the photo suggested; a suggested place gets its name looked up when lookup is on. */
+    fun acceptPhotoSuggestion() {
+        val suggestion = editingState()?.photoSuggestion ?: return
+        updateEditing { it.copy(photoSuggestion = null) }
+        suggestion.date?.let(::setDate)
+        suggestion.location?.let(::setLocation)
+    }
+
+    fun dismissPhotoSuggestion() = updateEditing { it.copy(photoSuggestion = null) }
 
     fun showMessage(message: EntryMessage) = updateEditing { it.copy(message = message) }
 
@@ -277,6 +317,20 @@ class EntryViewModel @Inject constructor(
     fun setJournal(journalId: String) = edit { it.copy(journalId = journalId) }
 
     fun setAllDay(allDay: Boolean) = edit { it.copy(isAllDay = allDay) }
+
+    /**
+     * Sets or (with null) removes the entry's location. Coordinates without a name get one looked up when place
+     * lookup is on; the lookup is skipped if the location has changed again by the time it answers.
+     */
+    fun setLocation(location: Location?) {
+        val next = location?.orNull()
+        edit { it.copy(location = next) }
+        if (next == null || !next.isUnnamed || !next.hasCoordinates) return
+        viewModelScope.launch {
+            val named = placeLookup.nameFor(next.latitude!!, next.longitude!!) ?: return@launch
+            edit { entry -> if (entry.location == next) entry.copy(location = named) else entry }
+        }
+    }
 
     /** Changes the calendar day, keeping the time of day in the entry's zone. */
     fun setDate(date: LocalDate) = edit { entry ->

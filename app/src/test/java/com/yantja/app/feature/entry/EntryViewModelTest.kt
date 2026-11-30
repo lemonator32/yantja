@@ -1,5 +1,7 @@
 package com.yantja.app.feature.entry
 
+import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -11,11 +13,16 @@ import com.yantja.app.core.data.AttachmentRepository
 import com.yantja.app.core.data.EntryRepository
 import com.yantja.app.core.data.JournalRepository
 import com.yantja.app.core.database.YantjaDatabase
+import com.yantja.app.core.location.PlaceLookup
 import com.yantja.app.core.model.Entry
 import com.yantja.app.core.model.Ids
+import com.yantja.app.core.model.Location
+import com.yantja.app.core.settings.SettingsRepository
 import com.yantja.app.testing.MutableClock
 import com.yantja.app.testing.eventually
 import com.yantja.app.testing.inMemoryDatabase
+import com.yantja.app.testing.testDataStore
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -53,6 +60,7 @@ class EntryViewModelTest {
     private lateinit var applicationScope: CoroutineScope
     private val clock = MutableClock()
     private val store = ViewModelStore()
+    private val settingsStore = testDataStore()
 
     @Before
     fun setUp() {
@@ -276,6 +284,66 @@ class EntryViewModelTest {
         assertEquals(travel.id, awaitEditing(viewModel).entry.journalId)
     }
 
+    @Test
+    fun setLocation_savesIt_andNullRemovesIt() = runBlocking {
+        val existing = storedEntry("Somewhere")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+        val place = Location(latitude = 35.0116, longitude = 135.7681, placeName = "Kyoto")
+
+        viewModel.setLocation(place)
+        viewModel.flush()
+        eventually { entries.get(existing.id)?.location == place }
+
+        viewModel.setLocation(Location())
+        viewModel.flush()
+        eventually { entries.get(existing.id)?.location == null }
+    }
+
+    @Test
+    fun photoWithGpsAndAnotherDay_suggestsBoth_andAcceptingApplies() = runBlocking {
+        // The clock says 2026-03-01; the photo was taken on 14 February in Vienna.
+        val existing = storedEntry("Trip")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+
+        viewModel.addPhotos(listOf(Uri.fromFile(photoWithExif(48.2085, 16.3721, "2026:02:14 18:30:00"))))
+        eventually { awaitEditing(viewModel).photoSuggestion != null }
+        val suggestion = awaitEditing(viewModel).photoSuggestion!!
+        assertEquals(LocalDate.of(2026, 2, 14), suggestion.date)
+        assertEquals(48.2085, suggestion.location!!.latitude!!, 1e-4)
+
+        viewModel.acceptPhotoSuggestion()
+        viewModel.flush()
+        eventually { entries.get(existing.id)?.location?.hasCoordinates == true }
+        val saved = entries.get(existing.id)!!
+        assertEquals(LocalDate.of(2026, 2, 14), saved.localDate)
+        assertNull(awaitEditing(viewModel).photoSuggestion)
+    }
+
+    @Test
+    fun photoFromTheSameDay_withEntryAlreadyLocated_suggestsNothing() = runBlocking {
+        val existing = entries.save(storedEntry("Here").copy(location = Location(1.0, 2.0)))
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+
+        viewModel.addPhotos(listOf(Uri.fromFile(photoWithExif(48.2, 16.3, "2026:03:01 09:00:00"))))
+        eventually { awaitEditing(viewModel).attachments.isNotEmpty() && !awaitEditing(viewModel).addingPhotos }
+
+        assertNull(awaitEditing(viewModel).photoSuggestion)
+    }
+
+    private fun photoWithExif(latitude: Double, longitude: Double, takenAt: String): File {
+        val file = File.createTempFile("photo", ".jpg").apply { deleteOnExit() }
+        // A 4 x 3 JPEG without metadata.
+        file.writeBytes(javaClass.getResourceAsStream("/photos/tiny.jpg")!!.use { it.readBytes() })
+        ExifInterface(file).apply {
+            setLatLong(latitude, longitude)
+            setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, takenAt)
+            saveAttributes()
+        }
+        return file
+    }
     private suspend fun storedEntry(body: String, zone: String = "UTC"): Entry {
         val journal = journals.defaultJournal("Journal")
         return entries.save(
@@ -306,6 +374,10 @@ class EntryViewModelTest {
                 entries = entries,
                 journals = journals,
                 attachments = AttachmentRepository(ApplicationProvider.getApplicationContext(), database, clock),
+                placeLookup = PlaceLookup(
+                    ApplicationProvider.getApplicationContext(),
+                    SettingsRepository(settingsStore),
+                ),
                 clock = clock,
                 applicationScope = applicationScope,
                 defaultJournalName = "Journal",

@@ -33,7 +33,7 @@ import com.yantja.app.feature.calendar.OnThisDayRoute as OnThisDayScreenRoute
 import com.yantja.app.feature.entry.EntryRoute as EntryScreenRoute
 import com.yantja.app.feature.importer.ImportRoute as ImportScreenRoute
 import com.yantja.app.feature.journals.JournalsRoute as JournalsScreenRoute
-import com.yantja.app.feature.map.MapScreen
+import com.yantja.app.feature.map.MapRoute as MapScreenRoute
 import com.yantja.app.feature.settings.SettingsRoute as SettingsScreenRoute
 import com.yantja.app.feature.timeline.TimelineRoute as TimelineScreenRoute
 import com.yantja.app.feature.trash.TrashRoute as TrashScreenRoute
@@ -104,7 +104,7 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                     onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
                 )
             }
-            composable<MapRoute> { MapScreen() }
+            composable<MapRoute> { MapScreenRoute(onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) }) }
             composable<SettingsRoute> {
                 SettingsScreenRoute(
                     onOpenJournals = { navController.navigate(JournalsRoute) },

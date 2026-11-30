@@ -39,7 +39,8 @@ class YantjaAppShellTest {
         composeRule.onNodeWithContentDescription("Previous month").assertExists()
 
         composeRule.onNodeWithText("Map").performClick()
-        composeRule.onNodeWithText("The map arrives in a later version.").assertExists()
+        // No tiles load until the user says so.
+        composeRule.waitUntilAtLeastOneExists(hasText("Show the map?"), TIMEOUT)
 
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("Restore deleted journals and entries").assertExists()

@@ -32,7 +32,18 @@ data class Location(
     val locality: String? = null,
     val adminArea: String? = null,
     val country: String? = null,
-)
+) {
+    val hasCoordinates: Boolean get() = latitude != null && longitude != null
+
+    /** True when nothing names the place, so a lookup may fill it in. */
+    val isUnnamed: Boolean get() = placeName == null && locality == null && adminArea == null && country == null
+
+    /** Null when every field is empty, so an entry never stores an all-null location. */
+    fun orNull(): Location? = takeUnless { it == Location() }
+}
+
+/** An entry's position on the map; all the map's clustering needs. */
+data class EntryPoint(val id: String, val latitude: Double, val longitude: Double)
 
 data class Entry(
     val id: String,

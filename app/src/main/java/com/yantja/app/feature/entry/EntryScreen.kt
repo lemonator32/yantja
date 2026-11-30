@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -40,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -72,6 +75,7 @@ import com.yantja.app.R
 import com.yantja.app.core.markdown.Block
 import com.yantja.app.core.markdown.TextBlock
 import com.yantja.app.core.model.AttachmentKind
+import com.yantja.app.core.model.Location
 import com.yantja.app.core.model.Tag
 import com.yantja.app.core.ui.CenteredMessage
 import com.yantja.app.core.ui.Formatting
@@ -133,6 +137,9 @@ fun EntryRoute(onBack: () -> Unit, onOpenEntry: (String) -> Unit = {}, viewModel
             onSetJournal = viewModel::setJournal,
             onAddTag = viewModel::addTag,
             onRemoveTag = viewModel::removeTag,
+            onSetLocation = viewModel::setLocation,
+            onAcceptPhotoSuggestion = viewModel::acceptPhotoSuggestion,
+            onDismissPhotoSuggestion = viewModel::dismissPhotoSuggestion,
             onAddPhotos = {
                 pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
@@ -170,6 +177,9 @@ data class EntryActions(
     val onSetJournal: (String) -> Unit = {},
     val onAddTag: (String) -> Unit = {},
     val onRemoveTag: (Tag) -> Unit = {},
+    val onSetLocation: (Location?) -> Unit = {},
+    val onAcceptPhotoSuggestion: () -> Unit = {},
+    val onDismissPhotoSuggestion: () -> Unit = {},
     val onAddPhotos: () -> Unit = {},
     val onTakePhoto: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
@@ -270,7 +280,7 @@ private fun EntryTopBarActions(state: EntryUiState.Editing, actions: EntryAction
     }
 }
 
-private enum class MetadataDialog { Date, Time, TimeZone, Journal, Tag, Link }
+private enum class MetadataDialog { Date, Time, TimeZone, Journal, Tag, Link, Location }
 
 @Composable
 private fun EntryEditor(state: EntryUiState.Editing, editor: BlockEditor, actions: EntryActions, modifier: Modifier) {
@@ -282,8 +292,8 @@ private fun EntryEditor(state: EntryUiState.Editing, editor: BlockEditor, action
     val styles = rememberEditorStyles()
     val listState = rememberLazyListState()
     val editable = state.mode == EditorMode.Rich
-    // Rows before the first block: metadata, the divider, and the progress bar slot.
-    val headerRows = 3
+    // Rows before the first block: metadata, the photo suggestion, the divider, and the progress bar slot.
+    val headerRows = 4
 
     Column(modifier.fillMaxSize().imePadding()) {
         if (state.mode == EditorMode.Source) {
@@ -292,6 +302,7 @@ private fun EntryEditor(state: EntryUiState.Editing, editor: BlockEditor, action
             FocusScroller(editor, blocks, listState, headerRows)
             LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
                 item(key = "metadata", contentType = "metadata") { EntryMetadata(state, actions) { dialog = it } }
+                item(key = "suggestion", contentType = "suggestion") { PhotoSuggestionCard(state, actions) }
                 item(key = "divider", contentType = "divider") { HorizontalDivider(Modifier.padding(top = 8.dp)) }
                 item(key = "progress", contentType = "progress") {
                     if (state.addingPhotos) {
@@ -370,6 +381,37 @@ private fun EntryEditor(state: EntryUiState.Editing, editor: BlockEditor, action
     MetadataDialogs(dialog, state, actions, editor) { dialog = null }
 }
 
+/** Offers what an added photo says about where and when it was taken. */
+@Composable
+private fun PhotoSuggestionCard(state: EntryUiState.Editing, actions: EntryActions) {
+    val suggestion = state.photoSuggestion ?: return
+    val locale = currentLocale()
+    val text = when {
+        suggestion.location != null && suggestion.date != null -> stringResource(
+            R.string.photo_suggest_both,
+            Formatting.longDate(suggestion.date, locale),
+        )
+        suggestion.date != null -> stringResource(
+            R.string.photo_suggest_date,
+            Formatting.longDate(suggestion.date, locale),
+        )
+        else -> stringResource(R.string.photo_suggest_location)
+    }
+    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.align(Alignment.End)) {
+                TextButton(
+                    onClick = actions.onDismissPhotoSuggestion,
+                ) { Text(stringResource(R.string.photo_suggest_dismiss)) }
+                TextButton(
+                    onClick = actions.onAcceptPhotoSuggestion,
+                ) { Text(stringResource(R.string.photo_suggest_accept)) }
+            }
+        }
+    }
+}
+
 private fun isEmptyDocument(blocks: List<Block>) = blocks.size == 1 && (blocks[0] as? TextBlock)?.text?.length == 0
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -406,6 +448,12 @@ private fun EntryMetadata(state: EntryUiState.Editing, actions: EntryActions, op
                 label = { Text(state.journal?.name.orEmpty()) },
                 leadingIcon = { state.journal?.let { JournalColorDot(it.color) } },
             )
+            val place = entry.location?.let { Formatting.place(it, locale) }
+            AssistChip(
+                onClick = { openDialog(MetadataDialog.Location) },
+                label = { Text(place ?: stringResource(R.string.location_add)) },
+                leadingIcon = { Icon(Icons.Filled.Place, contentDescription = null) },
+            )
         }
         FlowRow(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -441,6 +489,7 @@ private fun SourceEditor(
     val entry = state.entry
     LazyColumn(modifier.fillMaxWidth()) {
         item { EntryMetadata(state, actions, openDialog) }
+        item { PhotoSuggestionCard(state, actions) }
         item { HorizontalDivider(Modifier.padding(top = 8.dp)) }
         item {
             val placeholder = stringResource(R.string.entry_body_placeholder)
@@ -522,6 +571,14 @@ private fun MetadataDialogs(
             onDismiss = close,
             onAdd = {
                 actions.onAddTag(it)
+                close()
+            },
+        )
+        MetadataDialog.Location -> LocationPickerDialog(
+            initial = entry.location,
+            onDismiss = close,
+            onConfirm = {
+                actions.onSetLocation(it)
                 close()
             },
         )

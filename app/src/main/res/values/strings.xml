@@ -7,7 +7,32 @@
     <string name="destination_map">Map</string>
     <string name="destination_settings">Settings</string>
 
-    <string name="map_placeholder">The map arrives in a later version.</string>
+    <!-- Map -->
+    <string name="map_consent_title">Show the map?</string>
+    <string name="map_consent_body">Map images come from OpenFreeMap, a free map service built on OpenStreetMap. Loading them tells that service which part of the world you are looking at, though not which entries are there. Everything else in Yantja stays offline. You can change this in Settings.</string>
+    <string name="map_consent_allow">Show map</string>
+    <string name="map_consent_decline">Not now</string>
+    <string name="map_empty">Entries with a location appear here. Add a place from an entry\'s details.</string>
+    <plurals name="map_cluster_title">
+        <item quantity="one">%d entry here</item>
+        <item quantity="other">%d entries here</item>
+    </plurals>
+
+    <!-- Location -->
+    <string name="location_add">Add location</string>
+    <string name="location_title">Location</string>
+    <string name="location_remove">Remove</string>
+    <string name="location_search">Search places</string>
+    <string name="location_search_failed">Could not search. Check the connection and try again.</string>
+    <string name="location_place_name">Place name</string>
+    <string name="location_use_current">My location</string>
+    <string name="location_unavailable">Your location is not available. Check that location is on, or move the map instead.</string>
+    <string name="location_marker">Chosen spot: move the map to change it</string>
+    <string name="photo_suggest_location">This photo has a location. Use it for the entry?</string>
+    <string name="photo_suggest_date">This photo was taken on %1$s. Move the entry to that day?</string>
+    <string name="photo_suggest_both">This photo was taken on %1$s and has a location. Use both for the entry?</string>
+    <string name="photo_suggest_accept">Use</string>
+    <string name="photo_suggest_dismiss">Ignore</string>
 
     <!-- Shared -->
     <string name="action_back">Back</string>
@@ -131,6 +156,15 @@
     <string name="settings_trash_summary">Restore deleted journals and entries</string>
     <string name="settings_import">Import from Day One</string>
     <string name="settings_import_summary">Bring in journals from a Day One JSON export</string>
+    <string name="settings_network_header">Network</string>
+    <string name="settings_network_note">Yantja works offline. These are the only features that use the internet, and each is off until you turn it on.</string>
+    <string name="settings_map_tiles">Map</string>
+    <string name="settings_map_tiles_summary">Load map images from the map service</string>
+    <string name="settings_map_style">Map style address</string>
+    <string name="settings_map_style_summary">%1$s</string>
+    <string name="settings_map_style_hint">A MapLibre style URL. Leave empty for the default.</string>
+    <string name="settings_place_lookup">Place names</string>
+    <string name="settings_place_lookup_summary">Name places and search for them. Uses the phone\'s geocoder when it has one, otherwise OpenStreetMap\'s Nominatim service.</string>
     <string name="settings_debug_header">Debug</string>
     <string name="settings_sample_data">Generate sample entries</string>
     <string name="settings_sample_data_summary">Adds 1,000 generated entries over five years in three sample journals</string>

@@ -108,6 +108,9 @@ dependencies {
     implementation(libs.commonmark.ext.task.list.items)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.datastore.preferences)
+    // The map (M5). BSD-2-Clause, no API key, no Play Services.
+    implementation(libs.maplibre.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.turbine)

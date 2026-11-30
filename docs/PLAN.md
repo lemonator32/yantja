@@ -137,6 +137,7 @@ Done when: scrolling ten years of imported entries in the calendar stays smooth.
 
 ### M5 — Map and location
 
+Status: implemented on branch `m5-map`. MapLibre Android 12.3.1 (OpenGL ES; 13.x defaults to Vulkan and needs Kotlin 2.2) with OpenFreeMap's Liberty style; nothing is fetched until the user allows it, on the map's first open or in Settings → Network. Pins cluster in a GeoJSON source fed by an ID-and-coordinates query; tapping a cluster, or pins that still overlap at full zoom, lists the entries. The location picker takes the device position (platform `LocationManager`, permission asked on tap), a search, or the map centre, and the place name is always editable. Place lookup is a separate opt-in: the platform `Geocoder`, falling back to Nominatim when the geocoder is missing or answers nothing. An added photo's EXIF location and date are offered as a suggestion, not applied. Checked on an API 37 emulator with Play Services disabled: location fix, naming, pins, clusters. "Imported Day One locations appear" is covered by the shared query and tests, not yet by a real export.
 - Add location to an entry: current location (permission requested at that moment, never at launch), pick on map, or search.
 - Map screen with clustered entry pins using MapLibre; tapping a cluster lists entries.
 - Place names from reverse geocoding (opt-in; see [ARCHITECTURE.md](ARCHITECTURE.md#maps-and-location)).

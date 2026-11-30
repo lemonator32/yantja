@@ -117,8 +117,9 @@ Imports, exports and backups run in WorkManager as foreground, long-running work
 - **Rendering:** MapLibre Native. The tile style URL is a setting. Ship with an OpenStreetMap-based provider whose terms allow app use (OpenFreeMap is the working assumption; confirm its terms before release) and show the attribution the provider requires.
 - **Privacy:** map tiles are the one feature that needs the network. Requesting tiles reveals the viewed area to the provider. The first time the map opens, say so and let the user choose.
 - **Getting location:** `LocationManager` from the platform, not the fused provider from Play Services. Ask for permission only when the user taps "add location".
-- **Reverse geocoding:** `android.location.Geocoder` when `Geocoder.isPresent()`, otherwise an opt-in Nominatim lookup that respects its usage policy (identify the app, at most one request per second, cache results). Without either, store coordinates and let the user type a place name.
-- **Clustering:** MapLibre's GeoJSON source clustering, fed by a query that returns only ID and coordinates.
+- **Reverse geocoding:** opt-in ("Place names" in Settings → Network). `android.location.Geocoder` first; when it is missing or answers nothing (common without Play Services, even though `Geocoder.isPresent()` says true), Nominatim within its usage policy (identifies the app, at most one request per second, answers cached). Without either, coordinates are stored and the user types a place name.
+- **Clustering:** MapLibre's GeoJSON source clustering, fed by a query that returns only ID and coordinates. Cluster labels use a font the style itself names: a glyph server serves only its own fonts, and a missing one stalls the whole source.
+- **Settings:** network choices live in DataStore (`core.settings.SettingsRepository`); every feature that touches the network is listed under Settings → Network and starts off.
 
 ## Security and privacy
 

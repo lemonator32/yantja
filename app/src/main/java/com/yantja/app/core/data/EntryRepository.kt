@@ -5,10 +5,12 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import androidx.room.withTransaction
+import com.yantja.app.core.database.EntrySummaryRow
 import com.yantja.app.core.database.EntryTagCrossRef
 import com.yantja.app.core.database.TagEntity
 import com.yantja.app.core.database.YantjaDatabase
 import com.yantja.app.core.model.Entry
+import com.yantja.app.core.model.EntryPoint
 import com.yantja.app.core.model.EntrySummary
 import com.yantja.app.core.model.Ids
 import com.yantja.app.core.model.Tag
@@ -70,6 +72,18 @@ class EntryRepository @Inject constructor(
         LocalDate.parse(first)..LocalDate.parse(last)
     }.distinctUntilChanged()
 
+    /** Every visible entry with coordinates, for the map. */
+    fun locatedEntries(): Flow<List<EntryPoint>> = entryDao.observeLocated()
+        .map { rows -> rows.map { EntryPoint(it.id, it.latitude, it.longitude) } }
+        .distinctUntilChanged()
+
+    /** Summaries of the entries with [ids], newest first. A map cluster can hold thousands, so this asks in chunks. */
+    suspend fun summaries(ids: Collection<String>): List<EntrySummary> = ids.distinct()
+        .chunked(SQL_VARIABLE_CHUNK)
+        .flatMap { entryDao.summaries(it) }
+        .sortedWith(compareByDescending<EntrySummaryRow> { it.entryAt }.thenByDescending { it.id })
+        .map { it.toModel() }
+
     suspend fun get(id: String): Entry? = entryDao.getWithTags(id)?.toModel()
 
     fun observeTags(): Flow<List<Tag>> = tagDao.observeAll().map { list -> list.map { it.toModel() } }
@@ -108,6 +122,9 @@ class EntryRepository @Inject constructor(
     /** Hard delete. Only for drafts that never had content; everything else goes through the trash. */
     suspend fun deleteDraft(id: String) = entryDao.deleteDraft(id)
 }
+
+/** Below SQLite's oldest bound-variable limit (999), which older Android versions still have. */
+private const val SQL_VARIABLE_CHUNK = 500
 
 /** The days in years [firstYear] until [today]'s year (exclusive) that share [today]'s month and day. */
 internal fun onThisDayDates(today: LocalDate, firstYear: Int): List<LocalDate> {

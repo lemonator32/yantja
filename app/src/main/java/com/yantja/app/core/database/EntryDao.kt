@@ -91,6 +91,28 @@ interface EntryDao {
     )
     fun observeDateRange(): Flow<DateRangeRow>
 
+    /** Every visible entry that has coordinates: only ID and position, so the map can load thousands cheaply. */
+    @Query(
+        """
+        SELECT e.id AS id, e.latitude AS latitude, e.longitude AS longitude
+        FROM entry e INNER JOIN journal j ON j.id = e.journalId
+        WHERE e.deletedAt IS NULL AND e.isDraft = 0 AND j.deletedAt IS NULL
+            AND e.latitude IS NOT NULL AND e.longitude IS NOT NULL
+        """,
+    )
+    fun observeLocated(): Flow<List<EntryPointRow>>
+
+    /** Summaries of the visible entries among [ids], newest first. Callers keep [ids] under SQLite's variable limit. */
+    @Query(
+        """
+        SELECT $SUMMARY_COLUMNS
+        FROM entry e INNER JOIN journal j ON j.id = e.journalId
+        WHERE e.deletedAt IS NULL AND e.isDraft = 0 AND j.deletedAt IS NULL AND e.id IN (:ids)
+        ORDER BY e.entryAt DESC, e.id DESC
+        """,
+    )
+    suspend fun summaries(ids: List<String>): List<EntrySummaryRow>
+
     /** Trashed entries, except those trashed together with their journal: the journal stands for them. */
     @Query(
         """

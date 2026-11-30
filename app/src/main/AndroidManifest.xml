@@ -8,6 +8,16 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!--
+        The network is used only by features the user turns on in Settings: map tiles and place-name lookups (M5).
+        Location is asked for only when the user taps "My location" on an entry.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <!--
         allowBackup is off: platform backup would copy the journal to a Google account,
         outside Yantja's control. Yantja's own backup feature (M7) replaces it.
     -->
