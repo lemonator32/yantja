@@ -28,7 +28,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.yantja.app.R
-import com.yantja.app.feature.calendar.CalendarScreen
+import com.yantja.app.feature.calendar.CalendarRoute as CalendarScreenRoute
+import com.yantja.app.feature.calendar.OnThisDayRoute as OnThisDayScreenRoute
 import com.yantja.app.feature.entry.EntryRoute as EntryScreenRoute
 import com.yantja.app.feature.importer.ImportRoute as ImportScreenRoute
 import com.yantja.app.feature.journals.JournalsRoute as JournalsScreenRoute
@@ -54,7 +55,7 @@ enum class TopLevelDestination(
 fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    // The entry, journals, trash and import screens are full-screen; only top-level destinations show the bar.
+    // The entry, journals, trash, import and On This Day screens are full-screen; only top-level destinations show the bar.
     val showBottomBar = currentDestination == null ||
         TopLevelDestination.entries.any { currentDestination.isOn(it) }
 
@@ -88,9 +89,21 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                     onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
                     onNewEntry = { journalId -> navController.navigate(EntryRoute(journalId = journalId)) },
                     onManageJournals = { navController.navigate(JournalsRoute) },
+                    onOpenOnThisDay = { navController.navigate(OnThisDayRoute) },
                 )
             }
-            composable<CalendarRoute> { CalendarScreen() }
+            composable<CalendarRoute> {
+                CalendarScreenRoute(
+                    onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
+                    onNewEntryOn = { navController.navigate(EntryRoute(date = it.toString())) },
+                )
+            }
+            composable<OnThisDayRoute> {
+                OnThisDayScreenRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
+                )
+            }
             composable<MapRoute> { MapScreen() }
             composable<SettingsRoute> {
                 SettingsScreenRoute(

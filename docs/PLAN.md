@@ -127,6 +127,8 @@ Done when: a real multi-journal Day One export imports completely, importing it 
 
 ### M4 — Calendar and On This Day
 
+Status: implemented on branch `m4-calendar`. The calendar is a custom Compose grid (no calendar library) in a `HorizontalPager`; each visible month runs one indexed `GROUP BY localDate` query, so swiping cost does not grow with the journal. The calendar shows every journal (no journal filter yet). On This Day appears as a card at the top of the timeline (following its journal filter) and opens a full screen grouped by "N years ago"; on 28 February in non-leap years it also shows 29 February entries. The "Done when" scroll test with ten years of imported entries still needs a device run.
+
 - Month grid with a marker on days that have entries; swipe between months; jump to a year/month.
 - Tapping a day lists its entries; tapping an empty day starts an entry dated that day.
 - On This Day: entries from the same day in previous years, as a timeline section and a screen.

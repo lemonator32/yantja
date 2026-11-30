@@ -36,7 +36,7 @@ class YantjaAppShellTest {
 
         composeRule.onNodeWithText("Calendar").performClick()
         composeRule.onNodeWithText("Calendar").assertIsSelected()
-        composeRule.onNodeWithText("The calendar arrives in a later version.").assertExists()
+        composeRule.onNodeWithContentDescription("Previous month").assertExists()
 
         composeRule.onNodeWithText("Map").performClick()
         composeRule.onNodeWithText("The map arrives in a later version.").assertExists()

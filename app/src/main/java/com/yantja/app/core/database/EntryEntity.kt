@@ -88,6 +88,12 @@ data class EntryWithTags(
     val tags: List<TagEntity>,
 )
 
+/** How many entries fall on one calendar day. */
+data class DayCountRow(val localDate: String, val count: Int)
+
+/** First and last `YYYY-MM-DD` with an entry; both null when there are none. */
+data class DateRangeRow(val firstDate: String?, val lastDate: String?)
+
 /** The lightweight row the timeline and trash read. */
 data class EntrySummaryRow(
     val id: String,

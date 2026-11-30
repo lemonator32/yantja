@@ -1,25 +1,20 @@
 package com.yantja.app.feature.timeline
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -34,15 +29,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -52,21 +44,21 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
-import coil3.compose.AsyncImage
 import com.yantja.app.R
 import com.yantja.app.core.model.EntrySummary
 import com.yantja.app.core.model.Journal
 import com.yantja.app.core.ui.CenteredMessage
+import com.yantja.app.core.ui.EntrySummaryRow
 import com.yantja.app.core.ui.Formatting
 import com.yantja.app.core.ui.JournalColorDot
 import com.yantja.app.core.ui.currentLocale
-import com.yantja.app.core.ui.rememberMediaFile
 
 @Composable
 fun TimelineRoute(
     onOpenEntry: (entryId: String) -> Unit,
     onNewEntry: (journalId: String?) -> Unit,
     onManageJournals: () -> Unit,
+    onOpenOnThisDay: () -> Unit,
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -77,6 +69,7 @@ fun TimelineRoute(
         onOpenEntry = onOpenEntry,
         onNewEntry = { onNewEntry(uiState.selectedJournal?.id) },
         onManageJournals = onManageJournals,
+        onOpenOnThisDay = onOpenOnThisDay,
     )
 }
 
@@ -89,6 +82,7 @@ fun TimelineScreen(
     onOpenEntry: (String) -> Unit,
     onNewEntry: () -> Unit,
     onManageJournals: () -> Unit,
+    onOpenOnThisDay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -124,7 +118,13 @@ fun TimelineScreen(
                 body = stringResource(R.string.timeline_journal_empty_body),
                 modifier = Modifier.padding(padding),
             )
-            else -> TimelineList(items, onOpenEntry, Modifier.padding(padding))
+            else -> TimelineList(
+                items = items,
+                onThisDay = uiState.onThisDay,
+                onOpenEntry = onOpenEntry,
+                onOpenOnThisDay = onOpenOnThisDay,
+                modifier = Modifier.padding(padding),
+            )
         }
     }
 }
@@ -180,9 +180,20 @@ private fun JournalFilter(
 }
 
 @Composable
-private fun TimelineList(items: LazyPagingItems<TimelineItem>, onOpenEntry: (String) -> Unit, modifier: Modifier) {
+private fun TimelineList(
+    items: LazyPagingItems<TimelineItem>,
+    onThisDay: List<EntrySummary>,
+    onOpenEntry: (String) -> Unit,
+    onOpenOnThisDay: () -> Unit,
+    modifier: Modifier,
+) {
     val locale = currentLocale()
     LazyColumn(modifier.fillMaxSize()) {
+        if (onThisDay.isNotEmpty()) {
+            item(key = "on-this-day", contentType = "on-this-day") {
+                OnThisDayCard(onThisDay, onClick = onOpenOnThisDay)
+            }
+        }
         items(
             count = items.itemCount,
             key = items.itemKey {
@@ -203,7 +214,7 @@ private fun TimelineList(items: LazyPagingItems<TimelineItem>, onOpenEntry: (Str
                         .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
                         .semantics { heading() },
                 )
-                is TimelineItem.Row -> EntryRow(item.entry, onClick = { onOpenEntry(item.entry.id) })
+                is TimelineItem.Row -> EntrySummaryRow(item.entry, onClick = { onOpenEntry(item.entry.id) })
                 null -> Spacer(Modifier.heightIn(min = 72.dp))
             }
         }
@@ -213,65 +224,36 @@ private fun TimelineList(items: LazyPagingItems<TimelineItem>, onOpenEntry: (Str
 }
 
 @Composable
-private fun EntryRow(entry: EntrySummary, onClick: () -> Unit) {
-    val locale = currentLocale()
-    Row(
+private fun OnThisDayCard(entries: List<EntrySummary>, onClick: () -> Unit) {
+    val years = entries.map { it.localDate.year }.distinct()
+    val newest = entries.first()
+    ElevatedCard(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
     ) {
-        Column(Modifier.width(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                Formatting.shortWeekday(entry.localDate, locale),
-                style = MaterialTheme.typography.labelSmall,
+                stringResource(R.string.on_this_day_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                pluralStringResource(R.plurals.on_this_day_summary, entries.size, entries.size, years.size),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                stringResource(
+                    R.string.on_this_day_newest,
+                    newest.localDate.year,
+                    newest.preview.ifBlank { stringResource(R.string.timeline_untitled) },
+                ),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                entry.localDate.dayOfMonth.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                entry.preview.ifBlank { stringResource(R.string.timeline_untitled) },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                JournalColorDot(entry.journalColor, size = 8.dp)
-                Text(
-                    text = entry.journalName + " · " + Formatting.shortTime(entry.entryAt, entry.timeZone, locale),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (entry.isFavorite) {
-                    Icon(
-                        Icons.Filled.Star,
-                        contentDescription = stringResource(R.string.timeline_favorite),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-        entry.firstPhoto?.let { photo ->
-            AsyncImage(
-                model = rememberMediaFile(photo),
-                // Decorative: the row's text already describes the entry.
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         }
     }

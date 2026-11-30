@@ -13,11 +13,18 @@ import com.yantja.app.core.model.EntrySummary
 import com.yantja.app.core.model.Ids
 import com.yantja.app.core.model.Tag
 import java.time.Clock
+import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class EntryRepository @Inject constructor(
     private val database: YantjaDatabase,
@@ -32,6 +39,36 @@ class EntryRepository @Inject constructor(
         Pager(PagingConfig(pageSize = 50, enablePlaceholders = false)) { entryDao.timeline(journalId) }
             .flow
             .map { page -> page.map { it.toModel() } }
+
+    /** Entry counts for each day in [month] that has any; all journals when [journalId] is null. */
+    fun dayCounts(month: YearMonth, journalId: String?): Flow<Map<LocalDate, Int>> =
+        entryDao.observeDayCounts(month.atDay(1).toString(), month.atEndOfMonth().toString(), journalId)
+            .map { rows -> rows.associate { LocalDate.parse(it.localDate) to it.count } }
+            .distinctUntilChanged()
+
+    /** Entries written on [date], oldest first. */
+    fun onDate(date: LocalDate, journalId: String?): Flow<List<EntrySummary>> =
+        entryDao.observeOnDates(listOf(date.toString()), journalId).map { rows -> rows.map { it.toModel() } }
+
+    /**
+     * On This Day: entries from [today]'s month and day in earlier years, most recent year first. On 28 February
+     * of a non-leap year, 29 February entries are included so they still come round.
+     */
+    fun onThisDay(today: LocalDate, journalId: String? = null): Flow<List<EntrySummary>> = entryDao.observeDateRange()
+        .map { range -> range.firstDate?.let { LocalDate.parse(it).year } }
+        .distinctUntilChanged()
+        .flatMapLatest { firstYear ->
+            val dates = onThisDayDates(today, firstYear ?: today.year).map { it.toString() }
+            if (dates.isEmpty()) flowOf(emptyList()) else entryDao.observeOnDates(dates, journalId)
+        }
+        .map { rows -> rows.map { it.toModel() } }
+
+    /** The first and last days with an entry, or null when there are no entries. */
+    fun dateRange(): Flow<ClosedRange<LocalDate>?> = entryDao.observeDateRange().map { range ->
+        val first = range.firstDate ?: return@map null
+        val last = range.lastDate ?: return@map null
+        LocalDate.parse(first)..LocalDate.parse(last)
+    }.distinctUntilChanged()
 
     suspend fun get(id: String): Entry? = entryDao.getWithTags(id)?.toModel()
 
@@ -70,4 +107,16 @@ class EntryRepository @Inject constructor(
 
     /** Hard delete. Only for drafts that never had content; everything else goes through the trash. */
     suspend fun deleteDraft(id: String) = entryDao.deleteDraft(id)
+}
+
+/** The days in years [firstYear] until [today]'s year (exclusive) that share [today]'s month and day. */
+internal fun onThisDayDates(today: LocalDate, firstYear: Int): List<LocalDate> {
+    val alsoLeapDay = today.monthValue == 2 && today.dayOfMonth == 28 && !today.isLeapYear
+    return (today.year - 1 downTo firstYear).flatMap { year ->
+        val yearMonth = YearMonth.of(year, today.month)
+        buildList {
+            if (today.dayOfMonth <= yearMonth.lengthOfMonth()) add(yearMonth.atDay(today.dayOfMonth))
+            if (alsoLeapDay && yearMonth.isLeapYear) add(yearMonth.atDay(29))
+        }
+    }
 }

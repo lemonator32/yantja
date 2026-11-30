@@ -88,6 +88,16 @@ class EntryViewModelTest {
     }
 
     @Test
+    fun newEntryWithPresetDate_isDatedThatDayAtTheCurrentTime() = runBlocking {
+        val entry = awaitEditing(viewModel(date = "2019-07-04")).entry
+        val local = entry.entryAt.atZone(entry.timeZone)
+        val nowLocal = clock.instant().atZone(entry.timeZone)
+
+        assertEquals(LocalDate.of(2019, 7, 4), local.toLocalDate())
+        assertEquals(nowLocal.toLocalTime(), local.toLocalTime())
+    }
+
+    @Test
     fun leavingMidSentence_flushesThePendingSave() = runBlocking {
         val viewModel = viewModel()
         val id = awaitEditing(viewModel).entry.id
@@ -286,11 +296,13 @@ class EntryViewModelTest {
         return viewModel.uiState.value as EntryUiState.Editing
     }
 
-    private fun viewModel(entryId: String? = null, journalId: String? = null): EntryViewModel {
+    private fun viewModel(entryId: String? = null, journalId: String? = null, date: String? = null): EntryViewModel {
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = EntryViewModel(
-                savedStateHandle = SavedStateHandle(mapOf("entryId" to entryId, "journalId" to journalId)),
+                savedStateHandle = SavedStateHandle(
+                    mapOf("entryId" to entryId, "journalId" to journalId, "date" to date),
+                ),
                 entries = entries,
                 journals = journals,
                 attachments = AttachmentRepository(ApplicationProvider.getApplicationContext(), database, clock),

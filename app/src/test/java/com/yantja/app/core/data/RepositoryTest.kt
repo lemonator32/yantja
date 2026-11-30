@@ -12,6 +12,8 @@ import com.yantja.app.testing.MutableClock
 import com.yantja.app.testing.inMemoryDatabase
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -218,6 +220,62 @@ class RepositoryTest {
             PagingSource.LoadParams.Refresh(key = null, loadSize = 100, placeholdersEnabled = false),
         )
         return (result as PagingSource.LoadResult.Page<Int, EntrySummaryRow>).data.map { it.id }
+    }
+
+    @Test
+    fun dayCounts_countsVisibleEntriesPerDayInTheMonth() = runTest {
+        val personal = journals.create("Personal", 0)
+        val work = journals.create("Work", 0)
+        entries.save(entry(personal, at = "2026-03-01T01:00:00Z", zone = "UTC"))
+        entries.save(entry(personal, at = "2026-03-01T05:00:00Z", zone = "UTC"))
+        entries.save(entry(work, at = "2026-03-31T05:00:00Z", zone = "UTC"))
+        entries.save(entry(personal, at = "2026-04-01T05:00:00Z", zone = "UTC"))
+        entries.save(entry(personal, body = "", at = "2026-03-02T05:00:00Z", zone = "UTC"))
+        val trashed = entries.save(entry(personal, at = "2026-03-03T05:00:00Z", zone = "UTC"))
+        entries.trash(trashed.id)
+
+        val march = YearMonth.of(2026, 3)
+        assertEquals(
+            mapOf(LocalDate.of(2026, 3, 1) to 2, LocalDate.of(2026, 3, 31) to 1),
+            entries.dayCounts(march, journalId = null).first(),
+        )
+        assertEquals(mapOf(LocalDate.of(2026, 3, 31) to 1), entries.dayCounts(march, work.id).first())
+    }
+
+    @Test
+    fun onDate_listsTheDaysEntriesOldestFirst() = runTest {
+        val journal = journals.create("Personal", 0)
+        val evening = entries.save(entry(journal, at = "2026-03-01T20:00:00Z", zone = "UTC"))
+        val morning = entries.save(entry(journal, at = "2026-03-01T08:00:00Z", zone = "UTC"))
+        entries.save(entry(journal, at = "2026-03-02T08:00:00Z", zone = "UTC"))
+
+        assertEquals(
+            listOf(morning.id, evening.id),
+            entries.onDate(LocalDate.of(2026, 3, 1), null).first().map { it.id },
+        )
+    }
+
+    @Test
+    fun onThisDay_findsEarlierYearsMostRecentFirst() = runTest {
+        val journal = journals.create("Personal", 0)
+        val old = entries.save(entry(journal, at = "2019-06-15T08:00:00Z", zone = "UTC"))
+        val recent = entries.save(entry(journal, at = "2025-06-15T08:00:00Z", zone = "UTC"))
+        entries.save(entry(journal, at = "2026-06-15T08:00:00Z", zone = "UTC"))
+        entries.save(entry(journal, at = "2025-06-16T08:00:00Z", zone = "UTC"))
+
+        val found = entries.onThisDay(LocalDate.of(2026, 6, 15)).first()
+        assertEquals(listOf(recent.id, old.id), found.map { it.id })
+    }
+
+    @Test
+    fun onThisDayDates_includesLeapDayOnTheTwentyEighthOfNonLeapYears() {
+        assertEquals(
+            listOf(LocalDate.of(2025, 2, 28), LocalDate.of(2024, 2, 28), LocalDate.of(2024, 2, 29)),
+            onThisDayDates(LocalDate.of(2026, 2, 28), firstYear = 2024),
+        )
+        // On a leap day, years without one are skipped rather than shifted.
+        assertEquals(listOf(LocalDate.of(2024, 2, 29)), onThisDayDates(LocalDate.of(2028, 2, 29), firstYear = 2024))
+        assertEquals(emptyList<LocalDate>(), onThisDayDates(LocalDate.of(2026, 1, 1), firstYear = 2026))
     }
 
     private fun entry(

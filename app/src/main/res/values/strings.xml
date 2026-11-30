@@ -7,7 +7,6 @@
     <string name="destination_map">Map</string>
     <string name="destination_settings">Settings</string>
 
-    <string name="calendar_placeholder">The calendar arrives in a later version.</string>
     <string name="map_placeholder">The map arrives in a later version.</string>
 
     <!-- Shared -->
@@ -210,4 +209,33 @@
     <string name="import_again">Import another file</string>
     <string name="import_channel_name">Imports</string>
     <string name="import_notification_title">Importing from Day One</string>
+
+    <!-- Calendar -->
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_choose_month">Choose month and year</string>
+    <string name="calendar_previous_year">Previous year</string>
+    <string name="calendar_next_year">Next year</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_new_entry_on_day">New entry on this day</string>
+    <string name="calendar_empty_day">Nothing written on this day.</string>
+    <string name="calendar_cancel">Cancel</string>
+    <plurals name="calendar_day_description">
+        <item quantity="one">%1$s, %2$d entry</item>
+        <item quantity="other">%1$s, %2$d entries</item>
+    </plurals>
+
+    <!-- On This Day -->
+    <string name="on_this_day_title">On This Day</string>
+    <string name="on_this_day_back">Back</string>
+    <string name="on_this_day_empty">Nothing from this day in earlier years yet.</string>
+    <string name="on_this_day_newest">%1$d: %2$s</string>
+    <plurals name="on_this_day_summary">
+        <item quantity="one">%1$d entry from this day in earlier years</item>
+        <item quantity="other">%1$d entries from this day across %2$d years</item>
+    </plurals>
+    <plurals name="on_this_day_years_ago">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
 </resources>

@@ -52,6 +52,45 @@ interface EntryDao {
     )
     fun timeline(journalId: String?): PagingSource<Int, EntrySummaryRow>
 
+    /**
+     * Entry counts per calendar day in `[from, to]` (inclusive `YYYY-MM-DD` strings, which sort as dates).
+     * The calendar asks one month at a time, so this is a short range scan of the `localDate` index.
+     */
+    @Query(
+        """
+        SELECT e.localDate AS localDate, COUNT(*) AS count
+        FROM entry e INNER JOIN journal j ON j.id = e.journalId
+        WHERE e.deletedAt IS NULL AND e.isDraft = 0 AND j.deletedAt IS NULL
+            AND e.localDate BETWEEN :from AND :to
+            AND (:journalId IS NULL OR e.journalId = :journalId)
+        GROUP BY e.localDate
+        """,
+    )
+    fun observeDayCounts(from: String, to: String, journalId: String?): Flow<List<DayCountRow>>
+
+    /** Entries on the given calendar days, newest day first, then by time within each day. */
+    @Query(
+        """
+        SELECT $SUMMARY_COLUMNS
+        FROM entry e INNER JOIN journal j ON j.id = e.journalId
+        WHERE e.deletedAt IS NULL AND e.isDraft = 0 AND j.deletedAt IS NULL
+            AND e.localDate IN (:dates)
+            AND (:journalId IS NULL OR e.journalId = :journalId)
+        ORDER BY e.localDate DESC, e.entryAt, e.id
+        """,
+    )
+    fun observeOnDates(dates: List<String>, journalId: String?): Flow<List<EntrySummaryRow>>
+
+    /** The earliest and latest days with an entry, for the calendar's year picker. */
+    @Query(
+        """
+        SELECT MIN(e.localDate) AS firstDate, MAX(e.localDate) AS lastDate
+        FROM entry e INNER JOIN journal j ON j.id = e.journalId
+        WHERE e.deletedAt IS NULL AND e.isDraft = 0 AND j.deletedAt IS NULL
+        """,
+    )
+    fun observeDateRange(): Flow<DateRangeRow>
+
     /** Trashed entries, except those trashed together with their journal: the journal stands for them. */
     @Query(
         """

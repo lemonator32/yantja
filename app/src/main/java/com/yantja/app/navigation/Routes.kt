@@ -16,10 +16,11 @@ data object SettingsRoute
 
 /**
  * The entry screen. An [entryId] opens that entry; `null` starts a new one, optionally in [journalId].
- * A new entry is not written to the database until it has content.
+ * A new entry is not written to the database until it has content. [date] (`YYYY-MM-DD`) presets a new entry's
+ * day, keeping the current time of day; the calendar uses it when an empty day is tapped.
  */
 @Serializable
-data class EntryRoute(val entryId: String? = null, val journalId: String? = null)
+data class EntryRoute(val entryId: String? = null, val journalId: String? = null, val date: String? = null)
 
 @Serializable
 data object JournalsRoute
@@ -29,3 +30,7 @@ data object TrashRoute
 
 @Serializable
 data object ImportRoute
+
+/** Entries from today's date in earlier years. */
+@Serializable
+data object OnThisDayRoute

@@ -157,12 +157,15 @@ class EntryViewModel @Inject constructor(
             ?: active.firstOrNull()
             ?: journals.defaultJournal(defaultJournalName)
         val now = clock.instant()
+        val zone = ZoneId.systemDefault()
+        val presetDate = route.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val entryAt = presetDate?.atTime(now.atZone(zone).toLocalTime())?.atZone(zone)?.toInstant() ?: now
         return Entry(
             id = id,
             journalId = journal.id,
             body = "",
-            entryAt = now,
-            timeZone = ZoneId.systemDefault(),
+            entryAt = entryAt,
+            timeZone = zone,
             createdAt = now,
             modifiedAt = now,
         )

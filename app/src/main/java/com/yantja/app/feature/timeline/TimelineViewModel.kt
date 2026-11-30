@@ -12,7 +12,10 @@ import com.yantja.app.core.data.JournalRepository
 import com.yantja.app.core.model.EntrySummary
 import com.yantja.app.core.model.Journal
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +30,8 @@ data class TimelineUiState(
     val journals: List<Journal> = emptyList(),
     /** The journal the timeline is filtered to; `null` shows every journal. */
     val selectedJournal: Journal? = null,
+    /** Entries from today's date in earlier years, for the On This Day card; empty hides it. */
+    val onThisDay: List<EntrySummary> = emptyList(),
 )
 
 sealed interface TimelineItem {
@@ -40,15 +45,22 @@ class TimelineViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     journalRepository: JournalRepository,
     entryRepository: EntryRepository,
+    clock: Clock,
 ) : ViewModel() {
     private val filter = savedStateHandle.getStateFlow<String?>(KEY_JOURNAL_FILTER, null)
 
+    // Read once per screen visit; a timeline left open past midnight keeps yesterday's card until it is reopened.
+    private val today = LocalDate.now(clock.withZone(ZoneId.systemDefault()))
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val onThisDay = filter.flatMapLatest { entryRepository.onThisDay(today, it) }
+
     val uiState: StateFlow<TimelineUiState> =
-        combine(journalRepository.observeJournals(), filter) { journals, journalId ->
+        combine(journalRepository.observeJournals(), filter, onThisDay) { journals, journalId, memories ->
             val selected = journals.firstOrNull { it.id == journalId }
             // The filtered journal was deleted: fall back to showing everything.
             if (journalId != null && selected == null) savedStateHandle[KEY_JOURNAL_FILTER] = null
-            TimelineUiState(journals = journals, selectedJournal = selected)
+            TimelineUiState(journals = journals, selectedJournal = selected, onThisDay = memories)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimelineUiState())
 
     @OptIn(ExperimentalCoroutinesApi::class)
