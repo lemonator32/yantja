@@ -1,6 +1,7 @@
 package com.yantja.app.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -27,9 +29,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.yantja.app.R
 import com.yantja.app.feature.calendar.CalendarScreen
+import com.yantja.app.feature.entry.EntryRoute as EntryScreenRoute
+import com.yantja.app.feature.journals.JournalsRoute as JournalsScreenRoute
 import com.yantja.app.feature.map.MapScreen
-import com.yantja.app.feature.settings.SettingsScreen
-import com.yantja.app.feature.timeline.TimelineScreen
+import com.yantja.app.feature.settings.SettingsRoute as SettingsScreenRoute
+import com.yantja.app.feature.timeline.TimelineRoute as TimelineScreenRoute
+import com.yantja.app.feature.trash.TrashRoute as TrashScreenRoute
 import kotlin.reflect.KClass
 
 enum class TopLevelDestination(
@@ -48,19 +53,23 @@ enum class TopLevelDestination(
 fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    // The entry, journals and trash screens are full-screen; only top-level destinations show the bar.
+    val showBottomBar = currentDestination == null ||
+        TopLevelDestination.entries.any { currentDestination.isOn(it) }
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                TopLevelDestination.entries.forEach { destination ->
-                    val selected = currentDestination?.hierarchy?.any { it.hasRoute(destination.routeClass) } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { navController.navigateToTopLevel(destination) },
-                        // The label already names the item for TalkBack, so the icon is decorative.
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(stringResource(destination.label)) },
-                    )
+            if (showBottomBar) {
+                NavigationBar {
+                    TopLevelDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentDestination?.isOn(destination) == true,
+                            onClick = { navController.navigateToTopLevel(destination) },
+                            // The label already names the item for TalkBack, so the icon is decorative.
+                            icon = { Icon(destination.icon, contentDescription = null) },
+                            label = { Text(stringResource(destination.label)) },
+                        )
+                    }
                 }
             }
         },
@@ -68,15 +77,35 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
         NavHost(
             navController = navController,
             startDestination = TimelineRoute,
-            modifier = Modifier.padding(innerPadding),
+            // Screens draw their own top bars, so only the bottom inset is applied here.
+            modifier = Modifier
+                .padding(bottom = innerPadding.calculateBottomPadding())
+                .consumeWindowInsets(innerPadding),
         ) {
-            composable<TimelineRoute> { TimelineScreen() }
+            composable<TimelineRoute> {
+                TimelineScreenRoute(
+                    onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
+                    onNewEntry = { journalId -> navController.navigate(EntryRoute(journalId = journalId)) },
+                    onManageJournals = { navController.navigate(JournalsRoute) },
+                )
+            }
             composable<CalendarRoute> { CalendarScreen() }
             composable<MapRoute> { MapScreen() }
-            composable<SettingsRoute> { SettingsScreen() }
+            composable<SettingsRoute> {
+                SettingsScreenRoute(
+                    onOpenJournals = { navController.navigate(JournalsRoute) },
+                    onOpenTrash = { navController.navigate(TrashRoute) },
+                )
+            }
+            composable<EntryRoute> { EntryScreenRoute(onBack = { navController.popBackStack() }) }
+            composable<JournalsRoute> { JournalsScreenRoute(onBack = { navController.popBackStack() }) }
+            composable<TrashRoute> { TrashScreenRoute(onBack = { navController.popBackStack() }) }
         }
     }
 }
+
+private fun NavDestination.isOn(destination: TopLevelDestination) =
+    hierarchy.any { it.hasRoute(destination.routeClass) }
 
 private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     navigate(destination.route) {

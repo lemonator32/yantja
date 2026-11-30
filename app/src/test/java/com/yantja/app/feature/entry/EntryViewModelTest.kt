@@ -1,0 +1,249 @@
+package com.yantja.app.feature.entry
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.yantja.app.core.data.EntryRepository
+import com.yantja.app.core.data.JournalRepository
+import com.yantja.app.core.database.YantjaDatabase
+import com.yantja.app.core.model.Entry
+import com.yantja.app.core.model.Ids
+import com.yantja.app.testing.MutableClock
+import com.yantja.app.testing.eventually
+import com.yantja.app.testing.inMemoryDatabase
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The entry screen's saving rules (docs/ARCHITECTURE.md, "Saving entries"). Room and the application scope run
+ * on real threads here, so assertions wait for the database rather than advancing virtual time.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+class EntryViewModelTest {
+    private lateinit var database: YantjaDatabase
+    private lateinit var entries: EntryRepository
+    private lateinit var journals: JournalRepository
+    private lateinit var applicationScope: CoroutineScope
+    private val clock = MutableClock()
+    private val store = ViewModelStore()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        database = inMemoryDatabase()
+        entries = EntryRepository(database, clock)
+        journals = JournalRepository(database, clock)
+        applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    }
+
+    @After
+    fun tearDown() {
+        store.clear()
+        // onCleared() starts a final save on the application scope; let it finish before closing the database,
+        // or it fails on a closed database and the error surfaces in whichever test runs next.
+        runBlocking { applicationScope.coroutineContext.job.children.toList().joinAll() }
+        applicationScope.cancel()
+        database.close()
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun newEntry_isNotStoredUntilTyped_thenAutosaves() = runBlocking {
+        val viewModel = viewModel()
+        val id = awaitEditing(viewModel).entry.id
+        assertNull("opening the screen alone must not create a row", entries.get(id))
+
+        viewModel.onBodyChange("Hello")
+        viewModel.onBodyChange("Hello world")
+
+        eventually { entries.get(id)?.body == "Hello world" }
+        assertEquals("Journal", journals.observeJournals().first().single().name)
+    }
+
+    @Test
+    fun leavingMidSentence_flushesThePendingSave() = runBlocking {
+        val viewModel = viewModel()
+        val id = awaitEditing(viewModel).entry.id
+
+        viewModel.onBodyChange("Half a sent")
+        // Leave before the debounce fires, as when the user backs out or the activity stops.
+        store.clear()
+
+        eventually { entries.get(id)?.body == "Half a sent" }
+    }
+
+    @Test
+    fun flush_onStop_writesWithoutWaitingForDebounce() = runBlocking {
+        val viewModel = viewModel()
+        val id = awaitEditing(viewModel).entry.id
+
+        viewModel.onBodyChange("Phone rang")
+        viewModel.flush()
+
+        eventually(timeoutMillis = 400) { entries.get(id)?.body == "Phone rang" }
+    }
+
+    @Test
+    fun newEntryEmptiedAgain_isDiscardedOnClose() = runBlocking {
+        val viewModel = viewModel()
+        val id = awaitEditing(viewModel).entry.id
+
+        viewModel.onBodyChange("x")
+        eventually { entries.get(id) != null }
+        viewModel.onBodyChange("")
+        store.clear()
+
+        eventually { entries.get(id) == null }
+    }
+
+    @Test
+    fun existingEntryEmptied_goesToTrashInsteadOfBeingDeleted() = runBlocking {
+        val existing = storedEntry("Something I wrote")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+
+        viewModel.onBodyChange("")
+        store.clear()
+
+        eventually { entries.get(existing.id)?.deletedAt != null }
+        assertEquals("", entries.get(existing.id)!!.body)
+    }
+
+    @Test
+    fun openingAndClosingWithoutEdits_leavesEntryUntouched() = runBlocking {
+        val existing = storedEntry("Unchanged")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+        store.clear()
+
+        Thread.sleep(700)
+        assertEquals(existing.modifiedAt, entries.get(existing.id)!!.modifiedAt)
+    }
+
+    @Test
+    fun metadataEdits_areSaved() = runBlocking {
+        val existing = storedEntry("Trip notes", zone = "Australia/Adelaide")
+        val other = journals.create("Travel", 0)
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+
+        viewModel.setDate(LocalDate.of(2025, 12, 24))
+        viewModel.setTime(LocalTime.of(21, 0))
+        viewModel.setTimeZone(ZoneId.of("Asia/Tokyo"))
+        viewModel.setJournal(other.id)
+        viewModel.toggleFavorite()
+        viewModel.addTag("Japan")
+        viewModel.addTag("japan")
+        viewModel.flush()
+
+        eventually { entries.get(existing.id)?.timeZone == ZoneId.of("Asia/Tokyo") }
+        val saved = entries.get(existing.id)!!
+        // Changing the zone keeps the wall-clock time: "it was 9 pm, in Tokyo".
+        assertEquals(LocalDateTime.of(2025, 12, 24, 21, 0), saved.entryAt.atZone(saved.timeZone).toLocalDateTime())
+        assertEquals(LocalDate.of(2025, 12, 24), saved.localDate)
+        assertEquals(other.id, saved.journalId)
+        assertTrue(saved.isFavorite)
+        assertEquals(listOf("Japan"), saved.tags.map { it.name })
+    }
+
+    @Test
+    fun undoAndRedo_restoreTheBody() = runBlocking {
+        val existing = storedEntry("First")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+
+        viewModel.onBodyChange("First second")
+        viewModel.undo()
+        assertEquals("First", awaitEditing(viewModel).entry.body)
+        viewModel.redo()
+        assertEquals("First second", awaitEditing(viewModel).entry.body)
+    }
+
+    @Test
+    fun moveToTrash_trashesTheEntry() = runBlocking {
+        val existing = storedEntry("Regret")
+        val viewModel = viewModel(entryId = existing.id)
+        awaitEditing(viewModel)
+
+        viewModel.moveToTrash()
+
+        assertTrue(awaitEditing(viewModel).trashed)
+        eventually { entries.get(existing.id)?.deletedAt != null }
+    }
+
+    @Test
+    fun missingEntry_showsNotFound() = runBlocking {
+        val viewModel = viewModel(entryId = Ids.newId())
+        eventually { viewModel.uiState.value != EntryUiState.Loading }
+        assertEquals(EntryUiState.NotFound, viewModel.uiState.value)
+    }
+
+    @Test
+    fun newEntry_goesIntoRequestedJournal() = runBlocking {
+        journals.create("Personal", 0)
+        val travel = journals.create("Travel", 0)
+        val viewModel = viewModel(journalId = travel.id)
+
+        assertEquals(travel.id, awaitEditing(viewModel).entry.journalId)
+    }
+
+    private suspend fun storedEntry(body: String, zone: String = "UTC"): Entry {
+        val journal = journals.defaultJournal("Journal")
+        return entries.save(
+            Entry(
+                id = Ids.newId(),
+                journalId = journal.id,
+                body = body,
+                entryAt = clock.instant(),
+                timeZone = ZoneId.of(zone),
+                createdAt = clock.instant(),
+                modifiedAt = clock.instant(),
+            ),
+        )
+    }
+
+    private suspend fun awaitEditing(viewModel: EntryViewModel): EntryUiState.Editing {
+        eventually { viewModel.uiState.value is EntryUiState.Editing }
+        return viewModel.uiState.value as EntryUiState.Editing
+    }
+
+    private fun viewModel(entryId: String? = null, journalId: String? = null): EntryViewModel {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = EntryViewModel(
+                savedStateHandle = SavedStateHandle(mapOf("entryId" to entryId, "journalId" to journalId)),
+                entries = entries,
+                journals = journals,
+                clock = clock,
+                applicationScope = applicationScope,
+                defaultJournalName = "Journal",
+            ) as T
+        }
+        return ViewModelProvider.create(store, factory)[EntryViewModel::class.java]
+    }
+}

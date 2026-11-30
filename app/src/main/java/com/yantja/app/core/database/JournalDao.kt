@@ -11,9 +11,34 @@ interface JournalDao {
     @Query("SELECT * FROM journal WHERE deletedAt IS NULL ORDER BY sortOrder, createdAt")
     fun observeActive(): Flow<List<JournalEntity>>
 
+    @Query("SELECT * FROM journal WHERE deletedAt IS NULL ORDER BY sortOrder, createdAt")
+    suspend fun getActive(): List<JournalEntity>
+
+    @Query("SELECT * FROM journal WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun observeTrashed(): Flow<List<JournalEntity>>
+
     @Query("SELECT * FROM journal WHERE id = :id")
     suspend fun get(id: String): JournalEntity?
 
+    // Upsert updates in place. REPLACE would delete the row first and cascade to the journal's entries.
     @Upsert
     suspend fun upsert(journal: JournalEntity)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM journal")
+    suspend fun maxSortOrder(): Int
+
+    @Query("UPDATE journal SET sortOrder = :sortOrder, modifiedAt = :now WHERE id = :id")
+    suspend fun setSortOrder(id: String, sortOrder: Int, now: Long)
+
+    @Query("UPDATE journal SET deletedAt = :at, modifiedAt = :at WHERE id = :id")
+    suspend fun trash(id: String, at: Long)
+
+    @Query("UPDATE journal SET deletedAt = NULL, modifiedAt = :now WHERE id = :id")
+    suspend fun restore(id: String, now: Long)
+
+    @Query("DELETE FROM journal WHERE deletedAt IS NOT NULL AND deletedAt < :cutoff")
+    suspend fun purgeTrashedBefore(cutoff: Long): Int
+
+    @Query("DELETE FROM journal WHERE deletedAt IS NOT NULL")
+    suspend fun deleteAllTrashed()
 }

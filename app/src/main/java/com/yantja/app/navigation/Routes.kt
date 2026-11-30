@@ -13,3 +13,16 @@ data object MapRoute
 
 @Serializable
 data object SettingsRoute
+
+/**
+ * The entry screen. An [entryId] opens that entry; `null` starts a new one, optionally in [journalId].
+ * A new entry is not written to the database until it has content.
+ */
+@Serializable
+data class EntryRoute(val entryId: String? = null, val journalId: String? = null)
+
+@Serializable
+data object JournalsRoute
+
+@Serializable
+data object TrashRoute

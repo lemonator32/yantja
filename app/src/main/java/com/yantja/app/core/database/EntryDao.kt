@@ -1,0 +1,83 @@
+package com.yantja.app.core.database
+
+import androidx.paging.PagingSource
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+private const val SUMMARY_COLUMNS = """
+    e.id, e.journalId, j.name AS journalName, j.color AS journalColor, e.preview, e.entryAt, e.timeZone,
+    e.localDate, e.isAllDay, e.isFavorite, e.deletedAt
+"""
+
+@Dao
+interface EntryDao {
+    // Upsert updates in place. REPLACE would delete the row first and cascade to its tags.
+    @Upsert
+    suspend fun upsert(entry: EntryEntity)
+
+    @Insert
+    suspend fun insertAll(entries: List<EntryEntity>)
+
+    @Query("SELECT * FROM entry WHERE id = :id")
+    suspend fun get(id: String): EntryEntity?
+
+    @Transaction
+    @Query("SELECT * FROM entry WHERE id = :id")
+    suspend fun getWithTags(id: String): EntryWithTags?
+
+    /**
+     * Timeline rows, newest first. Ordered by the entry's own calendar day so month groups stay contiguous
+     * whatever time zones the entries were written in.
+     */
+    @Query(
+        """
+        SELECT $SUMMARY_COLUMNS
+        FROM entry e INNER JOIN journal j ON j.id = e.journalId
+        WHERE e.deletedAt IS NULL AND e.isDraft = 0 AND j.deletedAt IS NULL
+            AND (:journalId IS NULL OR e.journalId = :journalId)
+        ORDER BY e.localDate DESC, e.entryAt DESC, e.id DESC
+        """,
+    )
+    fun timeline(journalId: String?): PagingSource<Int, EntrySummaryRow>
+
+    /** Trashed entries, except those trashed together with their journal: the journal stands for them. */
+    @Query(
+        """
+        SELECT $SUMMARY_COLUMNS
+        FROM entry e INNER JOIN journal j ON j.id = e.journalId
+        WHERE e.deletedAt IS NOT NULL AND (j.deletedAt IS NULL OR j.deletedAt != e.deletedAt)
+        ORDER BY e.deletedAt DESC, e.entryAt DESC
+        """,
+    )
+    fun observeTrashed(): Flow<List<EntrySummaryRow>>
+
+    @Query("SELECT COUNT(*) FROM entry WHERE journalId = :journalId AND deletedAt IS NULL AND isDraft = 0")
+    suspend fun countActiveInJournal(journalId: String): Int
+
+    @Query("UPDATE entry SET deletedAt = :at, modifiedAt = :at WHERE id = :id")
+    suspend fun trash(id: String, at: Long)
+
+    @Query("UPDATE entry SET deletedAt = :at, modifiedAt = :at WHERE journalId = :journalId AND deletedAt IS NULL")
+    suspend fun trashAllInJournal(journalId: String, at: Long)
+
+    @Query("UPDATE entry SET deletedAt = NULL, modifiedAt = :now WHERE id = :id")
+    suspend fun restore(id: String, now: Long)
+
+    @Query(
+        "UPDATE entry SET deletedAt = NULL, modifiedAt = :now WHERE journalId = :journalId AND deletedAt = :deletedAt",
+    )
+    suspend fun restoreTrashedWith(journalId: String, deletedAt: Long, now: Long)
+
+    @Query("DELETE FROM entry WHERE deletedAt IS NOT NULL AND deletedAt < :cutoff")
+    suspend fun purgeTrashedBefore(cutoff: Long): Int
+
+    @Query("DELETE FROM entry WHERE deletedAt IS NOT NULL")
+    suspend fun deleteAllTrashed()
+
+    @Query("DELETE FROM entry WHERE id = :id AND isDraft = 1")
+    suspend fun deleteDraft(id: String)
+}

@@ -97,6 +97,13 @@ Autosave is a correctness feature, not a convenience.
 - Saves also flush on `onStop`.
 - An empty draft is deleted when the screen closes.
 - There is no Save button. There is undo within the editing session.
+- An existing entry the user empties goes to the trash when the screen closes, rather than being deleted.
+
+The implementation is `feature.entry.Autosaver` on the `@ApplicationScope` coroutine scope; `EntryViewModelTest` covers each rule above.
+
+## Trash
+
+Deleting a journal or an entry sets `deletedAt`. A journal and the entries in it are trashed with one shared timestamp, so restoring the journal brings back exactly those entries and not ones the user had trashed separately before; restoring an entry whose journal is in the trash restores the journal too. Items older than 30 days are purged when the app process starts (it moves to WorkManager with scheduled backups in M7), and "Empty trash" purges everything at once.
 
 ## Background work
 

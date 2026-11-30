@@ -1,0 +1,97 @@
+package com.yantja.app.core.model
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+import java.util.UUID
+
+/** IDs are UUIDs as 32 uppercase hex characters without hyphens (docs/DATA_MODEL.md). */
+object Ids {
+    fun newId(): String = UUID.randomUUID().toString().replace("-", "").uppercase(Locale.ROOT)
+}
+
+data class Journal(
+    val id: String,
+    val name: String,
+    /** ARGB. */
+    val color: Int,
+    val sortOrder: Int,
+    val createdAt: Instant,
+    val modifiedAt: Instant,
+    val deletedAt: Instant? = null,
+)
+
+data class Tag(val id: String, val name: String)
+
+/** Groups the coordinate and place columns of an entry. Every field is optional: imports may carry only some. */
+data class Location(
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val placeName: String? = null,
+    val locality: String? = null,
+    val adminArea: String? = null,
+    val country: String? = null,
+)
+
+data class Entry(
+    val id: String,
+    val journalId: String,
+    /** Markdown; see docs/DATA_MODEL.md. */
+    val body: String,
+    /** The moment the entry is about. */
+    val entryAt: Instant,
+    /** The zone in effect when the entry was written; decides its calendar day. */
+    val timeZone: ZoneId,
+    val createdAt: Instant,
+    val modifiedAt: Instant,
+    val isAllDay: Boolean = false,
+    val isFavorite: Boolean = false,
+    val isPinned: Boolean = false,
+    val location: Location? = null,
+    val tags: List<Tag> = emptyList(),
+    val weatherJson: String? = null,
+    val source: String? = null,
+    /** Imported fields Yantja does not model yet, kept verbatim so that a save never drops them. */
+    val extrasJson: String? = null,
+    val deletedAt: Instant? = null,
+) {
+    val localDate: LocalDate get() = entryAt.atZone(timeZone).toLocalDate()
+
+    /** An entry stays a draft, hidden from the timeline, until it has content. */
+    val isDraft: Boolean get() = body.isBlank()
+}
+
+/** The lightweight projection lists use: no body, no tags. */
+data class EntrySummary(
+    val id: String,
+    val journalId: String,
+    val journalName: String,
+    val journalColor: Int,
+    val preview: String,
+    val entryAt: Instant,
+    val timeZone: ZoneId,
+    val localDate: LocalDate,
+    val isAllDay: Boolean,
+    val isFavorite: Boolean,
+    val deletedAt: Instant? = null,
+)
+
+/** The colours offered when creating or recolouring a journal. ARGB. */
+object JournalColors {
+    // Ink brown, red, orange, ochre, green, teal, blue, indigo, plum, slate.
+    val palette: List<Int> = listOf(
+        0xFF6B4F2A,
+        0xFFB3261E,
+        0xFFD9822B,
+        0xFFC9A227,
+        0xFF4F7A28,
+        0xFF1E7F78,
+        0xFF2A5DB0,
+        0xFF5B4BB7,
+        0xFF9C3D8F,
+        0xFF5F6368,
+    ).map { it.toInt() }
+
+    val default: Int = palette.first()
+}

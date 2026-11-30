@@ -87,6 +87,6 @@ Expectations:
 
 ## Handy things
 
-- **Sample data.** A debug-only menu item (added in M1) generates a few thousand entries across several years so that the timeline, calendar and search can be exercised without importing a real journal.
+- **Sample data.** In debug builds, Settings → Debug → *Generate sample entries* adds 1,000 generated entries over five years in three journals named "Sample: …", so that the timeline, calendar and search can be exercised without importing a real journal. Delete the sample journals from Manage journals, then empty the trash, to remove them.
 - **Inspecting the database.** Android Studio's App Inspection → Database Inspector works on debug builds until encryption lands in M8; after that, debug builds expose a setting to use an unencrypted database.
 - **Day One test archives.** See [DAY_ONE_IMPORT.md](DAY_ONE_IMPORT.md#testing) for what fixtures exist and how to make more.

@@ -40,6 +40,8 @@ android {
 
     buildFeatures {
         compose = true
+        // BuildConfig.DEBUG gates the debug-only sample-data action in Settings.
+        buildConfig = true
     }
 
     testOptions {
@@ -86,7 +88,11 @@ dependencies {
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.room.paging)
     ksp(libs.room.compiler)
+
+    implementation(libs.paging.runtime)
+    implementation(libs.paging.compose)
 
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.coroutines.android)
@@ -103,4 +109,6 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
     kspTest(libs.room.compiler)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
 }
