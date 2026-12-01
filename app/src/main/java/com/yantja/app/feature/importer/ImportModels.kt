@@ -33,6 +33,9 @@ data class ImportWarning(
 
         /** The import stopped: out of storage space, or the file could not be read. */
         Fatal,
+
+        /** An attachment's ID belongs to another entry here; that attachment was left out. */
+        ConflictingAttachment,
     }
 }
 
@@ -50,21 +53,40 @@ sealed interface JournalTarget {
     data object Skip : JournalTarget
 }
 
+/** The kinds of file Yantja can import. */
+enum class ImportFormat {
+    /** A Day One JSON export (docs/DAY_ONE_IMPORT.md). */
+    DayOne,
+
+    /** A Yantja archive (docs/EXPORT_AND_BACKUP.md): restores everything as it was, journals included. */
+    Yantja,
+}
+
 /** What an archive holds, from a counting-only read. */
 data class ImportPreview(
     val fileName: String,
     val journals: List<JournalPreview>,
     val warnings: List<ImportWarning>,
+    val format: ImportFormat = ImportFormat.DayOne,
+    /** For a Yantja archive: when it was made. */
+    val createdAt: Instant? = null,
 ) {
     val entryCount: Int get() = journals.sumOf { it.entries }
     val mediaCount: Int get() = journals.sumOf { it.media.total }
+
+    /** Day One journals can be sent elsewhere or skipped; a Yantja archive restores its journals as they were. */
+    val canChooseTargets: Boolean get() = format == ImportFormat.DayOne
 }
 
 data class JournalPreview(
-    /** The name of the journal's file in the archive, without `.json`; identifies it in a plan. */
+    /**
+     * Identifies the journal in a plan: for Day One, the name of its file in the archive without `.json`; for a
+     * Yantja archive, the journal's ID.
+     */
     val sourceName: String,
     val entries: Int,
     val media: MediaCounts,
+    val displayName: String = sourceName,
 )
 
 data class MediaCounts(val photos: Int = 0, val videos: Int = 0, val audios: Int = 0, val pdfs: Int = 0) {

@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yantja.app.R
 import com.yantja.app.core.model.Journal
 import com.yantja.app.core.ui.JournalColorDot
+import com.yantja.app.feature.importer.yantja.YantjaArchiveImporter
 
 @Composable
 fun ImportRoute(onBack: () -> Unit, onOpenEntry: (String) -> Unit, viewModel: ImportViewModel = hiltViewModel()) {
@@ -184,7 +185,26 @@ private fun LazyListScope.previewItems(state: ImportUiState.Preview, actions: Im
         }
     }
     item { HorizontalDivider() }
-    items(state.preview.journals, key = { it.sourceName }) { journal ->
+    if (!state.preview.canChooseTargets) {
+        item { Paragraph(stringResource(R.string.import_archive_note)) }
+        items(state.preview.journals, key = { it.sourceName }) { journal ->
+            val media = journal.media.total
+            ListItem(
+                headlineContent = { Text(journal.displayName) },
+                supportingContent = {
+                    Text(
+                        stringResource(
+                            R.string.import_journal_counts,
+                            pluralStringResource(R.plurals.import_summary_entries, journal.entries, journal.entries),
+                            pluralStringResource(R.plurals.import_summary_media, media, media),
+                        ),
+                    )
+                },
+            )
+        }
+    }
+    val choosable = if (state.preview.canChooseTargets) state.preview.journals else emptyList()
+    items(choosable, key = { it.sourceName }) { journal ->
         JournalRow(
             journal,
             state.targets[journal.sourceName] ?: JournalTarget.Named(journal.sourceName),
@@ -330,10 +350,11 @@ private fun LazyListScope.reportItems(report: ImportReport, actions: ImportActio
             )
             report.fileName?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             val explanation = when (report.status) {
-                ImportStatus.Failed -> if (report.warnings.any { it.detail == "out-of-space" }) {
-                    R.string.import_failed_space
-                } else {
-                    R.string.import_failed_read
+                ImportStatus.Failed -> when {
+                    report.warnings.any { it.detail == "out-of-space" } -> R.string.import_failed_space
+                    report.warnings.any { it.detail == YantjaArchiveImporter.NEWER_FORMAT } ->
+                        R.string.import_failed_newer
+                    else -> R.string.import_failed_read
                 }
                 ImportStatus.Cancelled -> R.string.import_cancelled_body
                 ImportStatus.Interrupted -> R.string.import_interrupted_body
@@ -386,6 +407,7 @@ private fun WarningRow(warning: ImportWarning, onOpenEntry: (String) -> Unit) {
         ImportWarning.Kind.UnresolvedPlaceholder -> stringResource(R.string.import_warning_placeholder, detail)
         ImportWarning.Kind.MissingMedia -> stringResource(R.string.import_warning_missing, detail)
         ImportWarning.Kind.Fatal -> stringResource(R.string.import_warning_fatal, detail)
+        ImportWarning.Kind.ConflictingAttachment -> stringResource(R.string.import_warning_conflict, detail)
     }
     val entryId = warning.entryId
     ListItem(

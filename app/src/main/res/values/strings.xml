@@ -180,7 +180,9 @@
 
     <!-- Import -->
     <string name="import_title">Import from Day One</string>
-    <string name="import_intro">Yantja imports Day One\'s JSON export: a zip file with your entries and their photos, videos, audio and PDFs. Importing the same export again adds nothing twice, and does not overwrite entries you have edited here since.</string>
+    <string name="import_intro">Yantja imports its own archives (.yantja.zip, from Export or Backup) and Day One\'s JSON export: a zip file with your entries and their photos, videos, audio and PDFs. Importing the same file again adds nothing twice, and does not overwrite entries you have edited here since.</string>
+    <string name="import_archive_note">A Yantja archive. Its journals, tags and entries come back as they were, including drafts and the trash.</string>
+    <string name="import_failed_newer">This archive was made by a newer version of Yantja. Update Yantja, then import it again.</string>
     <string name="import_tips_header">Before you export</string>
     <string name="import_tip_json">Export as JSON. In Day One: Settings → Import/Export on iPhone and iPad, File → Export on Mac, Settings → Export on Android, Journal Settings → Export Journal on the web and Windows.</string>
     <string name="import_tip_media">Include media. On the web and Windows, choose the option that includes it.</string>
@@ -189,7 +191,7 @@
     <string name="import_tip_web">Web and Windows exports sometimes fail or produce an empty zip. If that happens, export from the iPhone, iPad or Mac app.</string>
     <string name="import_choose_file">Choose export file</string>
     <string name="import_reading">Reading %1$s…</string>
-    <string name="import_unreadable">This file could not be read as a Day One JSON export.</string>
+    <string name="import_unreadable">This file could not be read as a Yantja archive or a Day One JSON export.</string>
     <string name="import_no_journals">This file holds no Day One journals. Check that you exported as JSON.</string>
     <plurals name="import_summary_entries">
         <item quantity="one">%d entry</item>
@@ -238,6 +240,7 @@
     <string name="import_warning_placeholder">The text refers to media that is not in the export (%1$s).</string>
     <string name="import_warning_missing">Media file missing from the export: %1$s.</string>
     <string name="import_warning_fatal">The import stopped: %1$s</string>
+    <string name="import_warning_conflict">An attachment was left out because another entry here uses its ID: %1$s</string>
     <string name="import_open_entry">Open entry</string>
     <string name="import_done">Done</string>
     <string name="import_again">Import another file</string>

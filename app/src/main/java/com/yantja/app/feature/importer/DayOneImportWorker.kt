@@ -17,7 +17,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
 /**
- * Runs a Day One import as foreground work, so it survives the app going to the background. If the process dies,
+ * Runs an import (a Day One export or a Yantja archive) as foreground work, so it survives the app going to the background. If the process dies,
  * WorkManager runs it again; the importer is idempotent, so the re-run finishes the job.
  */
 @HiltWorker
@@ -34,13 +34,7 @@ class DayOneImportWorker @AssistedInject constructor(
         runCatching { setForeground(foregroundInfo(null)) }
 
         var lastUpdate = 0L
-        val report = imports.newImporter().import(
-            open = imports.open(uri),
-            fileName = imports.displayName(uri),
-            plan = plan,
-            sessionId = sessionId,
-            totalBytes = imports.size(uri),
-        ) { progress ->
+        val onProgress: (ImportProgress) -> Unit = { progress ->
             // Media progress comes once per file; a few updates a second is plenty for a progress bar.
             val now = System.currentTimeMillis()
             if (now - lastUpdate >= UPDATE_INTERVAL_MILLIS) {
@@ -48,6 +42,24 @@ class DayOneImportWorker @AssistedInject constructor(
                 setProgressAsync(progressData(progress))
                 notificationManager().notify(NOTIFICATION_ID, notification(progress.fraction))
             }
+        }
+        // The same worker runs both kinds of import; the file says which it is.
+        val report = when (imports.formatOf(uri)) {
+            ImportFormat.Yantja -> imports.newArchiveImporter().import(
+                open = imports.open(uri),
+                fileName = imports.displayName(uri),
+                sessionId = sessionId,
+                totalBytes = imports.size(uri),
+                onProgress = onProgress,
+            )
+            ImportFormat.DayOne -> imports.newImporter().import(
+                open = imports.open(uri),
+                fileName = imports.displayName(uri),
+                plan = plan,
+                sessionId = sessionId,
+                totalBytes = imports.size(uri),
+                onProgress = onProgress,
+            )
         }
         imports.release(uri)
         return if (report.status == ImportStatus.Completed) Result.success() else Result.failure()

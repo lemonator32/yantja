@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -70,6 +71,14 @@ interface AttachmentDao {
     /** Attachment rows of [entryIds] still without a file. Callers keep [entryIds] under SQLite's variable limit. */
     @Query("SELECT * FROM attachment WHERE entryId IN (:entryIds) AND sha256 IS NULL ORDER BY entryId, sortOrder")
     suspend fun missingIn(entryIds: List<String>): List<AttachmentEntity>
+
+    /** Inserts or replaces in place; for restoring an archive, whose rows are complete. */
+    @Upsert
+    suspend fun upsert(attachment: AttachmentEntity)
+
+    /** Points a missing attachment at a file again; rows that have a file are left alone. */
+    @Query("UPDATE attachment SET sha256 = :sha256, extension = :extension WHERE id = :id AND sha256 IS NULL")
+    suspend fun restoreMedia(id: String, sha256: String, extension: String)
 
     /** Used when an attachment is added to an entry that has no row yet; never overwrites one. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

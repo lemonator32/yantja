@@ -16,6 +16,8 @@ import com.yantja.app.core.database.YantjaDatabase
 import com.yantja.app.core.model.Ids
 import com.yantja.app.feature.importer.dayone.DayOneImporter
 import com.yantja.app.feature.importer.dayone.freeSpaceIn
+import com.yantja.app.feature.importer.yantja.YantjaArchiveImporter
+import com.yantja.app.feature.importer.yantja.YantjaArchiveReader
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.io.InputStream
@@ -44,6 +46,12 @@ class ImportRepository @Inject constructor(
 
     fun newImporter() = DayOneImporter(database, attachments.media, clock, freeSpaceIn(context.filesDir))
 
+    fun newArchiveImporter() = YantjaArchiveImporter(database, attachments.media, clock, freeSpaceIn(context.filesDir))
+
+    /** A Yantja archive starts with its manifest; anything else is treated as a Day One export. */
+    fun formatOf(uri: Uri): ImportFormat =
+        if (YantjaArchiveReader.isYantjaArchive(open(uri))) ImportFormat.Yantja else ImportFormat.DayOne
+
     fun open(uri: Uri): () -> InputStream = {
         context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open $uri")
     }
@@ -55,7 +63,10 @@ class ImportRepository @Inject constructor(
     fun size(uri: Uri): Long? = queryColumn(uri, OpenableColumns.SIZE)?.toLongOrNull()?.takeIf { it > 0 }
 
     suspend fun preview(uri: Uri): ImportPreview = withContext(Dispatchers.IO) {
-        newImporter().preview(open(uri), displayName(uri))
+        when (formatOf(uri)) {
+            ImportFormat.Yantja -> newArchiveImporter().preview(open(uri), displayName(uri))
+            ImportFormat.DayOne -> newImporter().preview(open(uri), displayName(uri))
+        }
     }
 
     /**

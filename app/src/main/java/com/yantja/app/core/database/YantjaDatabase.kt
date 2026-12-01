@@ -35,6 +35,8 @@ abstract class YantjaDatabase : RoomDatabase() {
 
     abstract fun importSessionDao(): ImportSessionDao
 
+    abstract fun exportDao(): ExportDao
+
     companion object {
         const val NAME = "yantja.db"
     }
