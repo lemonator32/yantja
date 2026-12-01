@@ -39,6 +39,10 @@ data class SearchRoute(val tagId: String? = null)
 @Serializable
 data object TagsRoute
 
+/** Export: the whole journal or a chosen part of it, or one entry when [entryId] is set (from the entry's menu). */
+@Serializable
+data class ExportRoute(val entryId: String? = null)
+
 /** Entries from today's date in earlier years. */
 @Serializable
 data object OnThisDayRoute

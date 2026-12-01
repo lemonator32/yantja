@@ -155,7 +155,7 @@
     <string name="settings_trash">Trash</string>
     <string name="settings_trash_summary">Restore deleted journals and entries</string>
     <string name="settings_import">Import from Day One</string>
-    <string name="settings_import_summary">Bring in journals from a Day One JSON export</string>
+    <string name="settings_import_summary">Restore a Yantja archive, or bring in journals from a Day One JSON export</string>
     <string name="settings_network_header">Network</string>
     <string name="settings_network_note">Yantja works offline. These are the only features that use the internet, and each is off until you turn it on.</string>
     <string name="settings_map_tiles">Map</string>
@@ -181,6 +181,47 @@
     <!-- Import -->
     <string name="import_title">Import from Day One</string>
     <string name="import_intro">Yantja imports its own archives (.yantja.zip, from Export or Backup) and Day One\'s JSON export: a zip file with your entries and their photos, videos, audio and PDFs. Importing the same file again adds nothing twice, and does not overwrite entries you have edited here since.</string>
+    <!-- Export (M7) -->
+    <string name="settings_export">Export</string>
+    <string name="settings_export_summary">Save your journal as a Yantja archive or as Markdown files</string>
+    <string name="export_title">Export</string>
+    <string name="export_entry_title">Export entry</string>
+    <string name="export_entry">Export…</string>
+    <string name="export_format_header">Format</string>
+    <string name="export_format_archive">Yantja archive</string>
+    <string name="export_format_archive_summary">Everything, exactly as it is. Import it to restore, or to move to a new phone.</string>
+    <string name="export_format_markdown">Markdown files</string>
+    <string name="export_format_markdown_summary">One file per entry, with photos, readable in any text editor or notes app. Cannot be imported back.</string>
+    <string name="export_scope_header">What to include</string>
+    <string name="export_journals">Journals</string>
+    <string name="export_tags">Tags</string>
+    <string name="export_dates">Dates</string>
+    <string name="export_all">All</string>
+    <string name="export_all_dates">Any date</string>
+    <string name="export_all_when_none">Choose none for all journals.</string>
+    <string name="export_tags_note">Entries with any of the chosen tags. Choose none for all entries.</string>
+    <string name="export_no_tags">No tags yet.</string>
+    <string name="export_dates_between">%1$s to %2$s</string>
+    <string name="export_dates_from">From %1$s</string>
+    <string name="export_dates_until">Until %1$s</string>
+    <string name="export_note_backup">A full backup: it also keeps drafts and the trash.</string>
+    <string name="export_note_partial_archive">A partial archive: drafts and the trash are left out. Importing it adds these entries without removing others.</string>
+    <string name="export_note_reading">Drafts and the trash are left out.</string>
+    <string name="export_start">Export…</string>
+    <string name="export_running">Exporting…</string>
+    <string name="export_running_note">You can leave this screen; the export carries on in the background.</string>
+    <string name="export_done_title">Export finished</string>
+    <string name="export_done_counts">%1$s, %2$s.</string>
+    <plurals name="export_missing_media">
+        <item quantity="one">%d media file was missing and could not be included.</item>
+        <item quantity="other">%d media files were missing and could not be included.</item>
+    </plurals>
+    <string name="export_another">Export something else</string>
+    <string name="export_failed_title">Export failed</string>
+    <string name="export_failed_body">The file could not be written. Check there is space where you saved it, then try again.</string>
+    <string name="export_try_again">Try again</string>
+    <string name="export_channel_name">Exports and backups</string>
+    <string name="export_notification_title">Exporting your journal</string>
     <string name="import_archive_note">A Yantja archive. Its journals, tags and entries come back as they were, including drafts and the trash.</string>
     <string name="import_failed_newer">This archive was made by a newer version of Yantja. Update Yantja, then import it again.</string>
     <string name="import_tips_header">Before you export</string>

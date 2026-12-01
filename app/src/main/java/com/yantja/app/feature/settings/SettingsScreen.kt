@@ -39,6 +39,7 @@ fun SettingsRoute(
     onOpenTrash: () -> Unit,
     onOpenImport: () -> Unit,
     onOpenTags: () -> Unit,
+    onOpenExport: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -48,6 +49,7 @@ fun SettingsRoute(
         onOpenTrash = onOpenTrash,
         onOpenImport = onOpenImport,
         onOpenTags = onOpenTags,
+        onOpenExport = onOpenExport,
         onGenerateSampleData = viewModel::generateSampleData,
         network = NetworkActions(
             onSetMapTiles = viewModel::setMapTiles,
@@ -75,6 +77,7 @@ fun SettingsScreen(
     onOpenImport: () -> Unit = {},
     network: NetworkActions = NetworkActions(),
     onOpenTags: () -> Unit = {},
+    onOpenExport: () -> Unit = {},
 ) {
     var editingStyle by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -108,6 +111,13 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.settings_import)) },
                     supportingContent = { Text(stringResource(R.string.settings_import_summary)) },
                     modifier = Modifier.clickable(onClick = onOpenImport),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_export)) },
+                    supportingContent = { Text(stringResource(R.string.settings_export_summary)) },
+                    modifier = Modifier.clickable(onClick = onOpenExport),
                 )
             }
             item { HorizontalDivider() }

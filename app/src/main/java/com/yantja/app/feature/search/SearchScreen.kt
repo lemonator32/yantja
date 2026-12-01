@@ -11,23 +11,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,7 +29,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -70,13 +62,13 @@ import com.yantja.app.core.model.AttachmentKind
 import com.yantja.app.core.model.SearchResult
 import com.yantja.app.core.model.Snippet
 import com.yantja.app.core.ui.CenteredMessage
+import com.yantja.app.core.ui.Choice
+import com.yantja.app.core.ui.ChoiceDialog
+import com.yantja.app.core.ui.DatesDialog
 import com.yantja.app.core.ui.EntrySummaryRow
 import com.yantja.app.core.ui.Formatting
-import com.yantja.app.core.ui.JournalColorDot
 import com.yantja.app.core.ui.currentLocale
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 @Composable
 fun SearchRoute(
@@ -137,7 +129,10 @@ fun SearchScreen(
             TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
                     }
                 },
                 // Opened from a tag, the user came to browse, not to type: the keyboard stays down.
@@ -185,6 +180,7 @@ fun SearchScreen(
             },
         )
         FilterDialog.Dates -> DatesDialog(
+            title = stringResource(R.string.search_dates_title),
             from = filters.from,
             to = filters.to,
             onDismiss = { dialog = null },
@@ -244,7 +240,11 @@ private fun FilterChips(uiState: SearchUiState, actions: SearchActions, onOpen: 
         val journalLabel = when (filters.journalIds.size) {
             0 -> stringResource(R.string.search_filter_journal)
             1 -> uiState.journals.firstOrNull { it.id in filters.journalIds }?.name.orEmpty()
-            else -> pluralStringResource(R.plurals.search_filter_journals, filters.journalIds.size, filters.journalIds.size)
+            else -> pluralStringResource(
+                R.plurals.search_filter_journals,
+                filters.journalIds.size,
+                filters.journalIds.size,
+            )
         }
         DropdownChip(journalLabel, selected = filters.journalIds.isNotEmpty()) { onOpen(FilterDialog.Journals) }
 
@@ -330,101 +330,3 @@ internal fun Snippet.toAnnotatedString(highlight: SpanStyle, untitled: String): 
         highlights.forEach { addStyle(highlight, it.first, it.last + 1) }
     }
 }
-
-private data class Choice(val id: String, val label: String, val color: Int? = null, val count: Int? = null)
-
-@Composable
-private fun ChoiceDialog(
-    title: String,
-    options: List<Choice>,
-    selected: Set<String>,
-    onDismiss: () -> Unit,
-    onConfirm: (Set<String>) -> Unit,
-    note: String? = null,
-    empty: String? = null,
-    extraAction: Pair<String, () -> Unit>? = null,
-) {
-    var chosen by rememberSaveable { mutableStateOf(selected.toList()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                note?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                }
-                if (options.isEmpty() && empty != null) Text(empty)
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(options.size, key = { options[it].id }) { index ->
-                        val option = options[index]
-                        val checked = option.id in chosen
-                        ListItem(
-                            headlineContent = { Text(option.label) },
-                            leadingContent = { Checkbox(checked = checked, onCheckedChange = null) },
-                            trailingContent = option.color?.let { { JournalColorDot(it) } }
-                                ?: option.count?.let { { Text(it.toString()) } },
-                            modifier = Modifier.toggleable(value = checked, role = Role.Checkbox) {
-                                chosen = if (it) chosen + option.id else chosen - option.id
-                            },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(chosen.toSet()) }) { Text(stringResource(R.string.action_done)) }
-        },
-        dismissButton = {
-            Row {
-                extraAction?.let { (label, action) -> TextButton(onClick = action) { Text(label) } }
-                TextButton(onClick = { chosen = emptyList() }) { Text(stringResource(R.string.action_clear)) }
-            }
-        },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DatesDialog(
-    from: LocalDate?,
-    to: LocalDate?,
-    onDismiss: () -> Unit,
-    onConfirm: (LocalDate?, LocalDate?) -> Unit,
-) {
-    // The picker works in UTC midnights; the dates are plain calendar days compared with each entry's own day.
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = from?.toUtcMillis(),
-        initialSelectedEndDateMillis = to?.toUtcMillis(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onConfirm(
-                        state.selectedStartDateMillis?.toUtcDate(),
-                        state.selectedEndDateMillis?.toUtcDate(),
-                    )
-                },
-            ) { Text(stringResource(R.string.action_done)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { onConfirm(null, null) }) { Text(stringResource(R.string.action_clear)) }
-        },
-    ) {
-        DateRangePicker(
-            state = state,
-            title = { Text(stringResource(R.string.search_dates_title), Modifier.padding(start = 24.dp, top = 16.dp)) },
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-private fun LocalDate.toUtcMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-private fun Long.toUtcDate() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()

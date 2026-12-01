@@ -94,7 +94,12 @@ import java.time.ZoneId
 import java.util.UUID
 
 @Composable
-fun EntryRoute(onBack: () -> Unit, onOpenEntry: (String) -> Unit = {}, viewModel: EntryViewModel = hiltViewModel()) {
+fun EntryRoute(
+    onBack: () -> Unit,
+    onOpenEntry: (String) -> Unit = {},
+    onExportEntry: (String) -> Unit = {},
+    viewModel: EntryViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Leaving the app (home, a phone call, the recents screen) writes what is pending straight away.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.flush() }
@@ -157,6 +162,11 @@ fun EntryRoute(onBack: () -> Unit, onOpenEntry: (String) -> Unit = {}, viewModel
             },
             onMessageShown = viewModel::messageShown,
             onOpenEntry = onOpenEntry,
+            onExport = {
+                // Pending text is written first, so the export has the latest version.
+                viewModel.flush()
+                (state as? EntryUiState.Editing)?.entry?.id?.let(onExportEntry)
+            },
         ),
     )
 }
@@ -184,6 +194,7 @@ data class EntryActions(
     val onTakePhoto: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
     val onOpenEntry: (String) -> Unit = {},
+    val onExport: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -270,6 +281,15 @@ private fun EntryTopBarActions(state: EntryUiState.Editing, actions: EntryAction
                 actions.onSetMode(if (source) EditorMode.Rich else EditorMode.Source)
             },
         )
+        if (!state.entry.isDraft) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.export_entry)) },
+                onClick = {
+                    menuOpen = false
+                    actions.onExport()
+                },
+            )
+        }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.entry_delete)) },
             onClick = {
