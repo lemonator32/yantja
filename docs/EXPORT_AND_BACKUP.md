@@ -55,6 +55,8 @@ Writes the layout in [DAY_ONE_IMPORT.md](DAY_ONE_IMPORT.md#archive-layout), the 
 
 Render with the platform's `PdfDocument`, one entry flowing after another, with options for page size, whether to include photos, and which metadata to show. Keep it simple; this is for reading, not for round-tripping.
 
+**As built.** Export › PDF renders with `PdfDocument`: A4 or US Letter (defaulting by the device's country), with photos or without, with place and tags or without. Each journal starts on a new page with its name (left off for a single entry). Entries are separated by a rule. The text is laid out from the editor's blocks: headings, emphasis, code, quotes with a bar, nested, numbered and task lists, dividers, and anything else as plain text. Text breaks between pages at line boundaries. A photo is scaled to fit the page width and 60% of its height, never above 96 dpi, decoded at about 150 dpi and turned upright from its EXIF. It moves to the next page whole. Video, audio and PDF attachments show as a labelled line. The document is held in memory until it is written, so a very long journal with many photos is best exported in date ranges. Tests lay out every block kind onto bitmap pages; writing the PDF file itself is checked on a device, because Robolectric's `PdfDocument` cannot make pages.
+
 ## Automatic backups
 
 - The user picks a folder once with the system folder picker (`ACTION_OPEN_DOCUMENT_TREE`); Yantja keeps a persistable permission to it. Pointing it at a folder synced by Syncthing or Nextcloud gives off-device backup with no network code in Yantja.

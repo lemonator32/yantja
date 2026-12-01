@@ -11,6 +11,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.yantja.app.BuildConfig
+import com.yantja.app.R
 import com.yantja.app.core.archive.ExportProgress
 import com.yantja.app.core.archive.ExportResult
 import com.yantja.app.core.archive.ExportScope
@@ -19,6 +20,9 @@ import com.yantja.app.core.data.AttachmentRepository
 import com.yantja.app.core.database.YantjaDatabase
 import com.yantja.app.feature.export.dayone.DayOneExporter
 import com.yantja.app.feature.export.markdown.MarkdownExporter
+import com.yantja.app.feature.export.pdf.PdfExporter
+import com.yantja.app.feature.export.pdf.PdfLabels
+import com.yantja.app.feature.export.pdf.PdfOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.time.Clock
@@ -40,6 +44,9 @@ enum class ExportFormat(val fileSuffix: String, val mimeType: String) {
 
     /** Day One's JSON export layout, for moving to Day One. */
     DayOne("-dayone.zip", "application/zip"),
+
+    /** For reading and printing. */
+    Pdf(".pdf", "application/pdf"),
 }
 
 /** What the export screen shows of the background work. */
@@ -67,7 +74,7 @@ class ExportRepository @Inject constructor(
     fun suggestedName(format: ExportFormat): String =
         "yantja-${LocalDate.now(clock.withZone(ZoneId.systemDefault()))}${format.fileSuffix}"
 
-    fun start(format: ExportFormat, scope: ExportScope, destination: Uri) {
+    fun start(format: ExportFormat, scope: ExportScope, destination: Uri, pdf: PdfOptions = PdfOptions()) {
         // The worker may run after the process restarts, so it needs to keep the right to write the file.
         runCatching {
             context.contentResolver.takePersistableUriPermission(
@@ -81,6 +88,7 @@ class ExportRepository @Inject constructor(
                     .putString(ExportWorker.KEY_FORMAT, format.name)
                     .putString(ExportWorker.KEY_SCOPE, Json.encodeToString(ExportScope.serializer(), scope))
                     .putString(ExportWorker.KEY_URI, destination.toString())
+                    .putString(ExportWorker.KEY_PDF, Json.encodeToString(PdfOptions.serializer(), pdf))
                     .build(),
             )
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
@@ -106,6 +114,7 @@ class ExportRepository @Inject constructor(
         format: ExportFormat,
         scope: ExportScope,
         destination: Uri,
+        pdf: PdfOptions,
         onProgress: (ExportProgress) -> Unit,
     ): ExportResult {
         try {
@@ -117,6 +126,16 @@ class ExportRepository @Inject constructor(
                         .write(out, scope, onProgress = onProgress)
                 ExportFormat.Markdown -> MarkdownExporter(database, attachments.media).write(out, scope, onProgress)
                 ExportFormat.DayOne -> DayOneExporter(database, attachments.media).write(out, scope, onProgress)
+                ExportFormat.Pdf -> PdfExporter(
+                    database,
+                    attachments.media,
+                    PdfLabels(
+                        video = context.getString(R.string.export_pdf_video),
+                        audio = context.getString(R.string.export_pdf_audio),
+                        pdf = context.getString(R.string.export_pdf_document),
+                    ),
+                    context.resources.configuration.locales[0],
+                ).write(out, scope, pdf, onProgress)
             }
         } catch (e: Exception) {
             runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) }

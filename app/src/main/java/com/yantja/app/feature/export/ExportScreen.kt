@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -47,6 +49,8 @@ import com.yantja.app.R
 import com.yantja.app.core.ui.Choice
 import com.yantja.app.core.ui.ChoiceDialog
 import com.yantja.app.core.ui.DatesDialog
+import com.yantja.app.feature.export.pdf.PdfOptions
+import com.yantja.app.feature.export.pdf.PdfPageSize
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -54,8 +58,11 @@ import java.time.format.FormatStyle
 @Composable
 fun ExportRoute(onBack: () -> Unit, viewModel: ExportViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // The MIME type is fixed when the launcher is made; every format so far is a zip.
-    val createFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
+    // The MIME type is fixed when the launcher is made, so there is one per type.
+    val createZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
+        viewModel.onDestinationChosen(it)
+    }
+    val createPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) {
         viewModel.onDestinationChosen(it)
     }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -67,11 +74,13 @@ fun ExportRoute(onBack: () -> Unit, viewModel: ExportViewModel = hiltViewModel()
             onSetJournals = viewModel::setJournals,
             onSetTags = viewModel::setTags,
             onSetDates = viewModel::setDates,
+            onSetPdfOptions = viewModel::setPdfOptions,
             onExport = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                createFile.launch(viewModel.suggestedName())
+                val launcher = if (uiState.choices.format == ExportFormat.Pdf) createPdf else createZip
+                launcher.launch(viewModel.suggestedName())
             },
             onCancel = viewModel::cancel,
             onReset = viewModel::reset,
@@ -85,6 +94,7 @@ data class ExportActions(
     val onSetJournals: (Set<String>) -> Unit = {},
     val onSetTags: (Set<String>) -> Unit = {},
     val onSetDates: (LocalDate?, LocalDate?) -> Unit = { _, _ -> },
+    val onSetPdfOptions: (PdfOptions) -> Unit = {},
     val onExport: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onReset: () -> Unit = {},
@@ -177,6 +187,7 @@ private fun Choices(uiState: ExportUiState, actions: ExportActions, onOpen: (Sco
             modifier = Modifier.selectable(selected, role = Role.RadioButton) { actions.onSetFormat(format) },
         )
     }
+    if (choices.format == ExportFormat.Pdf) PdfChoices(choices.pdf, actions.onSetPdfOptions)
     if (uiState.entryId == null) {
         HorizontalDivider()
         SectionHeader(stringResource(R.string.export_scope_header))
@@ -211,6 +222,41 @@ private fun Choices(uiState: ExportUiState, actions: ExportActions, onOpen: (Sco
     Button(onClick = actions.onExport, modifier = Modifier.padding(16.dp)) {
         Text(stringResource(R.string.export_start))
     }
+}
+
+@Composable
+private fun PdfChoices(options: PdfOptions, onChange: (PdfOptions) -> Unit) {
+    HorizontalDivider()
+    SectionHeader(stringResource(R.string.export_pdf_header))
+    PdfPageSize.entries.forEach { size ->
+        val selected = size == options.pageSize
+        ListItem(
+            headlineContent = {
+                val label = if (size == PdfPageSize.A4) R.string.export_pdf_a4 else R.string.export_pdf_letter
+                Text(stringResource(label))
+            },
+            leadingContent = { RadioButton(selected = selected, onClick = null) },
+            modifier = Modifier.selectable(
+                selected,
+                role = Role.RadioButton,
+            ) { onChange(options.copy(pageSize = size)) },
+        )
+    }
+    SwitchItem(stringResource(R.string.export_pdf_photos), options.includePhotos) {
+        onChange(options.copy(includePhotos = it))
+    }
+    SwitchItem(stringResource(R.string.export_pdf_metadata), options.includeMetadata) {
+        onChange(options.copy(includeMetadata = it))
+    }
+}
+
+@Composable
+private fun SwitchItem(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    )
 }
 
 @Composable
@@ -299,12 +345,14 @@ private fun ExportFormat.label() = when (this) {
     ExportFormat.Archive -> R.string.export_format_archive
     ExportFormat.Markdown -> R.string.export_format_markdown
     ExportFormat.DayOne -> R.string.export_format_dayone
+    ExportFormat.Pdf -> R.string.export_format_pdf
 }
 
 private fun ExportFormat.summary() = when (this) {
     ExportFormat.Archive -> R.string.export_format_archive_summary
     ExportFormat.Markdown -> R.string.export_format_markdown_summary
     ExportFormat.DayOne -> R.string.export_format_dayone_summary
+    ExportFormat.Pdf -> R.string.export_format_pdf_summary
 }
 
 @Composable

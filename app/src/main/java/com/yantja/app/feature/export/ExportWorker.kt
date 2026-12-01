@@ -17,6 +17,7 @@ import com.yantja.app.core.archive.ExportProblem
 import com.yantja.app.core.archive.ExportProgress
 import com.yantja.app.core.archive.ExportResult
 import com.yantja.app.core.archive.ExportScope
+import com.yantja.app.feature.export.pdf.PdfOptions
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.IOException
@@ -41,11 +42,14 @@ class ExportWorker @AssistedInject constructor(
             ?.let { runCatching { Json.decodeFromString(ExportScope.serializer(), it) }.getOrNull() }
             ?: return Result.failure()
         val destination = inputData.getString(KEY_URI)?.let(Uri::parse) ?: return Result.failure()
+        val pdf = inputData.getString(KEY_PDF)
+            ?.let { runCatching { Json.decodeFromString(PdfOptions.serializer(), it) }.getOrNull() }
+            ?: PdfOptions()
         runCatching { setForeground(foregroundInfo(null)) }
 
         var lastUpdate = 0L
         val result = try {
-            exports.run(format, scope, destination) { progress ->
+            exports.run(format, scope, destination, pdf) { progress ->
                 val now = System.currentTimeMillis()
                 if (now - lastUpdate >= UPDATE_INTERVAL_MILLIS) {
                     lastUpdate = now
@@ -96,6 +100,7 @@ class ExportWorker @AssistedInject constructor(
         const val KEY_FORMAT = "format"
         const val KEY_SCOPE = "scope"
         const val KEY_URI = "uri"
+        const val KEY_PDF = "pdf"
         private const val KEY_DONE = "done"
         private const val KEY_TOTAL = "total"
         private const val KEY_JOURNALS = "journals"

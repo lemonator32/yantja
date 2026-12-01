@@ -10,9 +10,12 @@ import com.yantja.app.core.data.EntryRepository
 import com.yantja.app.core.data.JournalRepository
 import com.yantja.app.core.model.Journal
 import com.yantja.app.core.model.Tag
+import com.yantja.app.feature.export.pdf.PdfOptions
+import com.yantja.app.feature.export.pdf.PdfPageSize
 import com.yantja.app.navigation.ExportRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,6 +31,7 @@ data class ExportChoices(
     val tagIds: Set<String> = emptySet(),
     val from: LocalDate? = null,
     val to: LocalDate? = null,
+    val pdf: PdfOptions = PdfOptions(pageSize = PdfPageSize.defaultFor(Locale.getDefault())),
 ) {
     val isEverything: Boolean get() = journalIds.isEmpty() && tagIds.isEmpty() && from == null && to == null
 }
@@ -83,13 +87,15 @@ class ExportViewModel @Inject constructor(
 
     fun setDates(from: LocalDate?, to: LocalDate?) = choices.update { it.copy(from = from, to = to) }
 
+    fun setPdfOptions(options: PdfOptions) = choices.update { it.copy(pdf = options) }
+
     fun suggestedName(): String = exports.suggestedName(choices.value.format)
 
     /** Called with the file the user chose in the save dialog; null when they backed out. */
     fun onDestinationChosen(uri: Uri?) {
         uri ?: return
         val current = choices.value
-        exports.start(current.format, scopeOf(current, entryId), uri)
+        exports.start(current.format, scopeOf(current, entryId), uri, current.pdf)
         started.value = true
     }
 

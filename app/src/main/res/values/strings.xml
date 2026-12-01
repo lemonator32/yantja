@@ -183,7 +183,7 @@
     <string name="import_intro">Yantja imports its own archives (.yantja.zip, from Export or Backup) and Day One\'s JSON export: a zip file with your entries and their photos, videos, audio and PDFs. Importing the same file again adds nothing twice, and does not overwrite entries you have edited here since.</string>
     <!-- Export (M7) -->
     <string name="settings_export">Export</string>
-    <string name="settings_export_summary">Save your journal as a Yantja archive, Markdown files or Day One JSON</string>
+    <string name="settings_export_summary">Save your journal as a Yantja archive, Markdown, Day One JSON or a PDF</string>
     <string name="export_title">Export</string>
     <string name="export_entry_title">Export entry</string>
     <string name="export_entry">Export…</string>
@@ -191,6 +191,16 @@
     <string name="export_format_archive">Yantja archive</string>
     <string name="export_format_archive_summary">Everything, exactly as it is. Import it to restore, or to move to a new phone.</string>
     <string name="export_format_markdown">Markdown files</string>
+    <string name="export_format_pdf">PDF</string>
+    <string name="export_format_pdf_summary">For reading, printing or sending to someone. Cannot be imported back.</string>
+    <string name="export_pdf_header">PDF options</string>
+    <string name="export_pdf_a4">A4 paper</string>
+    <string name="export_pdf_letter">US Letter paper</string>
+    <string name="export_pdf_photos">Include photos</string>
+    <string name="export_pdf_metadata">Include place and tags</string>
+    <string name="export_pdf_video">Video</string>
+    <string name="export_pdf_audio">Audio</string>
+    <string name="export_pdf_document">PDF</string>
     <string name="export_format_dayone">Day One JSON</string>
     <string name="export_format_dayone_summary">For moving to Day One: import the file in Day One\'s settings. Also imports back into Yantja.</string>
     <string name="export_format_markdown_summary">One file per entry, with photos, readable in any text editor or notes app. Cannot be imported back.</string>
