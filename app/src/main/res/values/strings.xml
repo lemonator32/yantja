@@ -191,6 +191,13 @@
     <string name="export_format_archive">Yantja archive</string>
     <string name="export_format_archive_summary">Everything, exactly as it is. Import it to restore, or to move to a new phone.</string>
     <string name="export_format_markdown">Markdown files</string>
+    <string name="share_entry">Share…</string>
+    <string name="share_title">Share entry</string>
+    <string name="share_as_text">Text and photos</string>
+    <string name="share_as_pdf">PDF</string>
+    <string name="share_remove_location">Leave out the place, and the location in photos</string>
+    <string name="share_action">Share</string>
+    <string name="share_failed">The entry couldn\'t be prepared for sharing.</string>
     <string name="export_format_pdf">PDF</string>
     <string name="export_format_pdf_summary">For reading, printing or sending to someone. Cannot be imported back.</string>
     <string name="export_pdf_header">PDF options</string>

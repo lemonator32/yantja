@@ -2,9 +2,11 @@
 <!--
     Paths the FileProvider may grant. The camera's capture directory: a camera app writes the new photo there,
     then Yantja copies it into the media store and deletes it. And the media store, read-only, one file at a time:
-    video, audio and PDF attachments open in the device's own player or viewer.
+    video, audio and PDF attachments open in the device's own player or viewer. And copies made for sharing
+    an entry, which never point into the media store itself.
 -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <cache-path name="share" path="share/" />
     <files-path name="media" path="media/" />
 </paths>

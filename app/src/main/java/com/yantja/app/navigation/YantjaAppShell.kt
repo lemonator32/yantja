@@ -26,6 +26,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import com.yantja.app.R
 import com.yantja.app.feature.backup.BackupRoute as BackupScreenRoute
@@ -33,6 +34,7 @@ import com.yantja.app.feature.calendar.CalendarRoute as CalendarScreenRoute
 import com.yantja.app.feature.calendar.OnThisDayRoute as OnThisDayScreenRoute
 import com.yantja.app.feature.entry.EntryRoute as EntryScreenRoute
 import com.yantja.app.feature.export.ExportRoute as ExportScreenRoute
+import com.yantja.app.feature.export.share.ShareRoute as ShareDialogRoute
 import com.yantja.app.feature.importer.ImportRoute as ImportScreenRoute
 import com.yantja.app.feature.journals.JournalsRoute as JournalsScreenRoute
 import com.yantja.app.feature.map.MapRoute as MapScreenRoute
@@ -147,8 +149,10 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                     onBack = { navController.popBackStack() },
                     onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
                     onExportEntry = { navController.navigate(ExportRoute(entryId = it)) },
+                    onShareEntry = { navController.navigate(ShareRoute(entryId = it)) },
                 )
             }
+            dialog<ShareRoute> { ShareDialogRoute(onDismiss = { navController.popBackStack() }) }
             composable<JournalsRoute> { JournalsScreenRoute(onBack = { navController.popBackStack() }) }
             composable<TrashRoute> { TrashScreenRoute(onBack = { navController.popBackStack() }) }
         }

@@ -24,6 +24,8 @@ data class PdfOptions(
     val includePhotos: Boolean = true,
     /** Place, tags and favourite under each entry's date. */
     val includeMetadata: Boolean = true,
+    /** Off when sharing with the location left out; the tags still show. */
+    val includePlace: Boolean = true,
 )
 
 /** Words the PDF shows for attachments it cannot draw. */

@@ -157,6 +157,8 @@ Done when: searching a 10,000-entry database returns results in under 200 ms on 
 
 ### M7 — Export and backup
 
+Status: implemented on branch `m7-export`. Settings → Export writes a Yantja archive, a Markdown folder, Day One JSON or a PDF, scoped by journals, tags (any of them) and dates, as foreground work through the system save dialog; an entry's menu exports or shares just that entry. Settings → Import restores archives as well as Day One exports. Settings → Backups writes metadata-only archives to a folder the user picks, daily or weekly, with media copied incrementally into a shared `media/` folder and old archives pruned; a daily maintenance job also purges the trash and warns when backups are overdue. The round trip (export everything, import into an empty database, compare every table) passes in a JVM test, and a Day One-format export imports back through Yantja's own Day One importer. Still unchecked: importing a Yantja Day One export into Day One itself, a real PDF file and the share sheet on a device (Robolectric can't make PDF pages), and backups to a real synced folder.
+
 - Yantja archive export/import, Markdown export, Day One-compatible JSON export, PDF export — see [EXPORT_AND_BACKUP.md](EXPORT_AND_BACKUP.md).
 - Scheduled automatic backups to a user-chosen folder.
 

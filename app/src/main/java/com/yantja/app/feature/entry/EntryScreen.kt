@@ -98,6 +98,7 @@ fun EntryRoute(
     onBack: () -> Unit,
     onOpenEntry: (String) -> Unit = {},
     onExportEntry: (String) -> Unit = {},
+    onShareEntry: (String) -> Unit = {},
     viewModel: EntryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -167,6 +168,10 @@ fun EntryRoute(
                 viewModel.flush()
                 (state as? EntryUiState.Editing)?.entry?.id?.let(onExportEntry)
             },
+            onShare = {
+                viewModel.flush()
+                (state as? EntryUiState.Editing)?.entry?.id?.let(onShareEntry)
+            },
         ),
     )
 }
@@ -195,6 +200,7 @@ data class EntryActions(
     val onMessageShown: () -> Unit = {},
     val onOpenEntry: (String) -> Unit = {},
     val onExport: () -> Unit = {},
+    val onShare: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -282,6 +288,13 @@ private fun EntryTopBarActions(state: EntryUiState.Editing, actions: EntryAction
             },
         )
         if (!state.entry.isDraft) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share_entry)) },
+                onClick = {
+                    menuOpen = false
+                    actions.onShare()
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.export_entry)) },
                 onClick = {

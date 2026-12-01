@@ -46,6 +46,10 @@ data class ExportRoute(val entryId: String? = null)
 @Serializable
 object BackupRoute
 
+/** The share options for one entry, shown as a dialog over it. */
+@Serializable
+data class ShareRoute(val entryId: String)
+
 /** Entries from today's date in earlier years. */
 @Serializable
 data object OnThisDayRoute

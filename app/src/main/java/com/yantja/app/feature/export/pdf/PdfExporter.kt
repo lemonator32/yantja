@@ -203,7 +203,7 @@ class PdfExporter(
                     .joinToString(", ")
                 val parts = listOfNotNull(
                     "★".takeIf { entry.isFavorite },
-                    place.ifBlank { null },
+                    place.takeIf { options.includePlace && it.isNotBlank() },
                     item.tags.joinToString(" ") { "#${it.name}" }.ifBlank { null },
                 )
                 if (parts.isNotEmpty()) plain(parts.joinToString("  ·  "), paints.meta)
