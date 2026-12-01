@@ -61,6 +61,14 @@ Render with the platform's `PdfDocument`, one entry flowing after another, with 
 - Keep the last *N* metadata archives (default 7) and delete older ones. Media that no retained archive references is removed.
 - Show the last successful backup time in Settings, and raise a notification if backups have failed for a week.
 
+### As built
+
+- **Settings › Backups** picks the folder, turns automatic backups on or off, sets daily or weekly, "only while charging" (on by default; battery-not-low and storage-not-low always apply), and how many archives to keep (3, 7, 14 or 30). "Back up now" runs one at once. Choosing a folder turns backups on. The Settings row shows the last successful backup, or that the last one failed.
+- Each run first copies media the folder's `media/` lacks. A file with the same name and size counts as already there; one of a different size is copied again. It then writes `backup-YYYY-MM-DD-HHmmss.yantja.zip`, a metadata-only archive (`mediaIncluded: false`) of everything, drafts and trash included. The archive is built in the app's cache first and copied in at the end, so a failed run never leaves a half-written archive. Media copied before a failure stays, so an interrupted first backup resumes.
+- Pruning deletes only `backup-*.yantja.zip` files beyond the newest *N*, and only `<sha256>.<ext>` files in `media/`. Other files the user keeps in the folder are left alone. If any kept archive can't be read in full, no media is deleted in that run.
+- A daily maintenance job (WorkManager) checks whether backups are overdue: on, and no success for the chosen interval plus seven days. If they are, it posts a notification on the "Backup problems" channel. The same job also purges trash and collects media garbage.
+- Restoring: choose the archive in Settings › Import. For a metadata-only archive, the preview offers the backup folder, already filled in when it is the configured one; its `media/` supplies the photos. Without it, entries restore without photos, and importing again later with the folder fills them in.
+
 ## Implementation notes
 
 - Exports run in a foreground WorkManager job with progress, like imports.

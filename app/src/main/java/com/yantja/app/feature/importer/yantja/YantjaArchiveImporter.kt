@@ -6,6 +6,7 @@ import com.yantja.app.core.archive.ArchiveEntry
 import com.yantja.app.core.archive.ArchiveJournal
 import com.yantja.app.core.archive.ArchiveTag
 import com.yantja.app.core.archive.YantjaArchiveFormat
+import com.yantja.app.core.archive.YantjaArchiveReader
 import com.yantja.app.core.archive.toEntity
 import com.yantja.app.core.database.EntryTagCrossRef
 import com.yantja.app.core.database.ImportSessionEntity
@@ -61,6 +62,8 @@ class YantjaArchiveImporter(
     private val database: YantjaDatabase,
     private val media: MediaFiles,
     private val clock: Clock,
+    /** The name of the journal made for entries whose journal the archive does not list. */
+    private val fallbackJournalName: String = "Restored",
     /** Free space in the media store, for the check before each file. */
     private val freeSpace: () -> Long,
 ) {
@@ -80,7 +83,7 @@ class YantjaArchiveImporter(
         val mediaCounts = HashMap<String, MediaCounts>()
         val warnings = mutableListOf<ImportWarning>()
         val reader = YantjaArchiveReader(open)
-        val createdAt = reader.metadata().use { items ->
+        val manifest = reader.metadata().use { items ->
             for (item in items) {
                 when (item) {
                     is YantjaArchiveReader.Item.Journals -> item.journals.forEach { names[it.id] = it.name }
@@ -95,7 +98,7 @@ class YantjaArchiveImporter(
                         warnings += ImportWarning(ImportWarning.Kind.MalformedEntry, detail = item.file)
                 }
             }
-            items.manifest.createdAt.takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+            items.manifest
         }
         val journalIds = (names.keys + entries.keys).distinct()
         return ImportPreview(
@@ -105,7 +108,8 @@ class YantjaArchiveImporter(
             },
             warnings = warnings,
             format = ImportFormat.Yantja,
-            createdAt = createdAt,
+            createdAt = manifest.createdAt.takeIf { it > 0 }?.let(Instant::ofEpochMilli),
+            mediaIncluded = manifest.mediaIncluded,
         )
     }
 
@@ -259,7 +263,7 @@ class YantjaArchiveImporter(
                 journalDao.upsert(
                     JournalEntity(
                         id = journalId,
-                        name = FALLBACK_JOURNAL_NAME,
+                        name = fallbackJournalName,
                         color = JournalColors.palette[sortOrder.mod(JournalColors.palette.size)],
                         sortOrder = sortOrder,
                         createdAt = now,
@@ -429,7 +433,6 @@ class YantjaArchiveImporter(
         const val NEWER_FORMAT = "newer-format"
 
         /** For entries whose journal the archive did not list; the user can rename it. */
-        private const val FALLBACK_JOURNAL_NAME = "Restored"
         private const val PROGRESS_EVERY = 25
         private const val SAVE_EVERY = 500
         private const val QUERY_CHUNK = 500

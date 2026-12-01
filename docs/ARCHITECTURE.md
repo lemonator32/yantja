@@ -106,7 +106,7 @@ The implementation is `feature.entry.Autosaver` on the `@ApplicationScope` corou
 
 ## Trash
 
-Deleting a journal or an entry sets `deletedAt`. A journal and the entries in it are trashed with one shared timestamp, so restoring the journal brings back exactly those entries and not ones the user had trashed separately before; restoring an entry whose journal is in the trash restores the journal too. Items older than 30 days are purged when the app process starts (it moves to WorkManager with scheduled backups in M7), and "Empty trash" purges everything at once.
+Deleting a journal or an entry sets `deletedAt`. A journal and the entries in it are trashed with one shared timestamp, so restoring the journal brings back exactly those entries and not ones the user had trashed separately before; restoring an entry whose journal is in the trash restores the journal too. Items older than 30 days are purged by a daily WorkManager maintenance job, which also deletes media no row refers to and checks that backups are not overdue, and "Empty trash" purges everything at once.
 
 ## Background work
 

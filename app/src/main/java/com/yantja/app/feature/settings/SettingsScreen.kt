@@ -32,6 +32,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yantja.app.R
+import com.yantja.app.core.settings.BackupSettings
+import com.yantja.app.core.ui.currentLocale
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun SettingsRoute(
@@ -40,6 +46,7 @@ fun SettingsRoute(
     onOpenImport: () -> Unit,
     onOpenTags: () -> Unit,
     onOpenExport: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -50,6 +57,7 @@ fun SettingsRoute(
         onOpenImport = onOpenImport,
         onOpenTags = onOpenTags,
         onOpenExport = onOpenExport,
+        onOpenBackup = onOpenBackup,
         onGenerateSampleData = viewModel::generateSampleData,
         network = NetworkActions(
             onSetMapTiles = viewModel::setMapTiles,
@@ -78,6 +86,7 @@ fun SettingsScreen(
     network: NetworkActions = NetworkActions(),
     onOpenTags: () -> Unit = {},
     onOpenExport: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
 ) {
     var editingStyle by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -118,6 +127,13 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.settings_export)) },
                     supportingContent = { Text(stringResource(R.string.settings_export_summary)) },
                     modifier = Modifier.clickable(onClick = onOpenExport),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_backup)) },
+                    supportingContent = { Text(backupSummary(uiState.backup)) },
+                    modifier = Modifier.clickable(onClick = onOpenBackup),
                 )
             }
             item { HorizontalDivider() }
@@ -186,6 +202,22 @@ fun SettingsScreen(
                 editingStyle = false
             },
         )
+    }
+}
+
+@Composable
+private fun backupSummary(backup: BackupSettings): String {
+    val last = backup.lastSuccessAt
+    return when {
+        backup.lastRunFailed -> stringResource(R.string.settings_backup_failed)
+        last != null -> {
+            val format = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(currentLocale())
+            val time = format.format(Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()))
+            stringResource(if (backup.isOn) R.string.settings_backup_last else R.string.settings_backup_off_last, time)
+        }
+        backup.isOn -> stringResource(R.string.settings_backup_none_yet)
+        else -> stringResource(R.string.settings_backup_off)
     }
 }
 

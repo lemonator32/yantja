@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.yantja.app.R
+import com.yantja.app.feature.backup.BackupRoute as BackupScreenRoute
 import com.yantja.app.feature.calendar.CalendarRoute as CalendarScreenRoute
 import com.yantja.app.feature.calendar.OnThisDayRoute as OnThisDayScreenRoute
 import com.yantja.app.feature.entry.EntryRoute as EntryScreenRoute
@@ -130,8 +131,10 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                     onOpenImport = { navController.navigate(ImportRoute) },
                     onOpenTags = { navController.navigate(TagsRoute) },
                     onOpenExport = { navController.navigate(ExportRoute()) },
+                    onOpenBackup = { navController.navigate(BackupRoute) },
                 )
             }
+            composable<BackupRoute> { BackupScreenRoute(onBack = { navController.popBackStack() }) }
             composable<ExportRoute> { ExportScreenRoute(onBack = { navController.popBackStack() }) }
             composable<ImportRoute> {
                 ImportScreenRoute(

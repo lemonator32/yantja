@@ -372,4 +372,44 @@
     <string name="tags_merge_nothing">There is no other tag to merge into.</string>
     <string name="settings_tags">Tags</string>
     <string name="settings_tags_summary">Browse, rename and merge tags</string>
+    <!-- Backups (M7) -->
+    <string name="settings_backup">Backups</string>
+    <string name="settings_backup_off">Off. Choose a folder to back up to.</string>
+    <string name="settings_backup_none_yet">On. No backup yet.</string>
+    <string name="settings_backup_last">Last backup: %1$s</string>
+    <string name="settings_backup_off_last">Off. Last backup: %1$s</string>
+    <string name="settings_backup_failed">The last backup failed</string>
+    <string name="backup_title">Backups</string>
+    <string name="backup_intro">Yantja can back up your whole journal, including drafts and the trash, to a folder you choose. Yantja doesn\'t upload anything. A backup on this phone is lost with the phone, so choose a folder that a sync app such as Syncthing or Nextcloud copies elsewhere, or copy it off the phone yourself now and then.</string>
+    <string name="backup_folder">Backup folder</string>
+    <string name="backup_folder_none">Not chosen</string>
+    <string name="backup_folder_error">Yantja can\'t keep access to that folder. Choose another one.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_running">Backing up…</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_never">No backup yet</string>
+    <string name="backup_last_failed">The backup at %1$s failed. Check that the folder still exists, or choose it again.</string>
+    <string name="backup_schedule_header">Schedule</string>
+    <string name="backup_automatic">Automatic backups</string>
+    <string name="backup_automatic_summary">Back up in the background, when the battery isn\'t low</string>
+    <string name="backup_automatic_needs_folder">Choose a backup folder first</string>
+    <string name="backup_daily">Every day</string>
+    <string name="backup_weekly">Every week</string>
+    <string name="backup_charging_only">Only while charging</string>
+    <string name="backup_charging_only_summary">The first backup copies every photo, which can take a while</string>
+    <string name="backup_keep">Backups to keep</string>
+    <plurals name="backup_keep_summary">
+        <item quantity="one">Keep the last backup</item>
+        <item quantity="other">Keep the last %1$d backups</item>
+    </plurals>
+    <string name="backup_restore_note">Each backup is a small archive of your entries. The photos are kept once, in the folder\'s media folder, and shared by all the backups. To restore one, choose its archive in Settings › Import.</string>
+    <string name="backup_channel_name">Backups</string>
+    <string name="backup_notification_title">Backing up your journal</string>
+    <string name="backup_alert_channel_name">Backup problems</string>
+    <string name="backup_overdue_title">Your journal hasn\'t been backed up</string>
+    <string name="backup_overdue_text">No backup has worked for over a week. Open Settings › Backups to check the backup folder.</string>
+    <string name="import_restored_journal">Restored</string>
+    <string name="import_backup_media_note">This is a backup archive. Its photos are kept in the media folder of the backup folder. Choose that folder to restore them too.</string>
+    <string name="import_backup_media_folder">Backup folder</string>
+    <string name="import_backup_media_folder_none">Not chosen. Entries will be restored without their photos.</string>
 </resources>

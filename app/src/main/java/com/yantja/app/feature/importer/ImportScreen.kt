@@ -59,6 +59,9 @@ fun ImportRoute(onBack: () -> Unit, onOpenEntry: (String) -> Unit, viewModel: Im
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         viewModel.onFileChosen(uri)
     }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        viewModel.onMediaFolderChosen(uri)
+    }
     // Progress shows in a notification; without the permission the import still runs, just silently.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     ImportScreen(
@@ -69,6 +72,7 @@ fun ImportRoute(onBack: () -> Unit, onOpenEntry: (String) -> Unit, viewModel: Im
                 pickFile.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
             },
             onSetTarget = viewModel::setTarget,
+            onChooseMediaFolder = { pickFolder.launch(null) },
             onStart = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -86,6 +90,7 @@ data class ImportActions(
     val onBack: () -> Unit = {},
     val onChooseFile: () -> Unit = {},
     val onSetTarget: (String, JournalTarget) -> Unit = { _, _ -> },
+    val onChooseMediaFolder: () -> Unit = {},
     val onStart: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onReset: () -> Unit = {},
@@ -200,6 +205,18 @@ private fun LazyListScope.previewItems(state: ImportUiState.Preview, actions: Im
                         ),
                     )
                 },
+            )
+        }
+    }
+    if (!state.preview.mediaIncluded) {
+        item { Paragraph(stringResource(R.string.import_backup_media_note)) }
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.import_backup_media_folder)) },
+                supportingContent = {
+                    Text(state.mediaFolderName ?: stringResource(R.string.import_backup_media_folder_none))
+                },
+                modifier = Modifier.clickable(onClick = actions.onChooseMediaFolder),
             )
         }
     }

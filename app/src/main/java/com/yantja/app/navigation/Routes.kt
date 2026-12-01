@@ -43,6 +43,9 @@ data object TagsRoute
 @Serializable
 data class ExportRoute(val entryId: String? = null)
 
+@Serializable
+object BackupRoute
+
 /** Entries from today's date in earlier years. */
 @Serializable
 data object OnThisDayRoute

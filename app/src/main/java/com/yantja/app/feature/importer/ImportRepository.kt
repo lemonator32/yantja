@@ -10,14 +10,17 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.yantja.app.R
+import com.yantja.app.core.archive.YantjaArchiveReader
+import com.yantja.app.core.backup.BackupRepository
 import com.yantja.app.core.data.AttachmentRepository
 import com.yantja.app.core.database.ImportSessionEntity
 import com.yantja.app.core.database.YantjaDatabase
 import com.yantja.app.core.model.Ids
 import com.yantja.app.feature.importer.dayone.DayOneImporter
 import com.yantja.app.feature.importer.dayone.freeSpaceIn
+import com.yantja.app.feature.importer.yantja.ExternalMedia
 import com.yantja.app.feature.importer.yantja.YantjaArchiveImporter
-import com.yantja.app.feature.importer.yantja.YantjaArchiveReader
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.io.InputStream
@@ -27,6 +30,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
@@ -40,13 +44,20 @@ class ImportRepository @Inject constructor(
     private val database: YantjaDatabase,
     private val attachments: AttachmentRepository,
     private val clock: Clock,
+    private val backups: BackupRepository,
 ) {
     private val sessionDao = database.importSessionDao()
     private val workManager: WorkManager get() = WorkManager.getInstance(context)
 
     fun newImporter() = DayOneImporter(database, attachments.media, clock, freeSpaceIn(context.filesDir))
 
-    fun newArchiveImporter() = YantjaArchiveImporter(database, attachments.media, clock, freeSpaceIn(context.filesDir))
+    fun newArchiveImporter() = YantjaArchiveImporter(
+        database,
+        attachments.media,
+        clock,
+        context.getString(R.string.import_restored_journal),
+        freeSpaceIn(context.filesDir),
+    )
 
     /** A Yantja archive starts with its manifest; anything else is treated as a Day One export. */
     fun formatOf(uri: Uri): ImportFormat =
@@ -73,7 +84,7 @@ class ImportRepository @Inject constructor(
      * Starts the import in the background. The URI permission is made persistent so that the work can reopen the
      * file after the app is killed and the work restarted.
      */
-    fun start(uri: Uri, plan: Map<String, JournalTarget>): String {
+    fun start(uri: Uri, plan: Map<String, JournalTarget>, mediaFolder: Uri? = null): String {
         runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val sessionId = Ids.newId()
         val request = OneTimeWorkRequestBuilder<DayOneImportWorker>()
@@ -82,6 +93,7 @@ class ImportRepository @Inject constructor(
                     .putString(DayOneImportWorker.KEY_URI, uri.toString())
                     .putString(DayOneImportWorker.KEY_SESSION, sessionId)
                     .putString(DayOneImportWorker.KEY_PLAN, encodePlan(plan))
+                    .putString(DayOneImportWorker.KEY_MEDIA_FOLDER, mediaFolder?.toString())
                     .build(),
             )
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
@@ -113,6 +125,29 @@ class ImportRepository @Inject constructor(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }
+    }
+
+    /** For a backup's metadata archive: the backup folder, whose `media/` holds its photos, if one is set up. */
+    suspend fun backupFolder(): Uri? = backups.settings.first().folder?.let(Uri::parse)
+
+    fun folderName(tree: Uri): String =
+        backups.folderName(tree.toString()) ?: tree.lastPathSegment?.substringAfterLast(':').orEmpty()
+
+    /** Keeps the right to read a folder the user picked, so that the import can read it after a restart. */
+    fun holdFolder(tree: Uri) {
+        val resolver = context.contentResolver
+        runCatching { resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    }
+
+    /** Lets go of [tree] after an import, unless it is the backup folder, which backups still need. */
+    suspend fun releaseFolder(tree: Uri) {
+        if (!backups.isBackupFolder(tree)) release(tree)
+    }
+
+    /** The media files in [tree]'s `media/` folder. */
+    fun mediaIn(tree: Uri): ExternalMedia {
+        val read = backups.mediaIn(tree)
+        return ExternalMedia { sha256, extension -> read("$sha256.$extension") }
     }
 
     /** Sessions a dead process left `running`. Called at startup; a restarted import marks itself running again. */

@@ -70,6 +70,8 @@ data class ImportPreview(
     val format: ImportFormat = ImportFormat.DayOne,
     /** For a Yantja archive: when it was made. */
     val createdAt: Instant? = null,
+    /** False for a backup's metadata archive, whose media sits in the backup folder's `media/` folder. */
+    val mediaIncluded: Boolean = true,
 ) {
     val entryCount: Int get() = journals.sumOf { it.entries }
     val mediaCount: Int get() = journals.sumOf { it.media.total }

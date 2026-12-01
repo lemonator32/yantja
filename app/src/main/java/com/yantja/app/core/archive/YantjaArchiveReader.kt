@@ -1,10 +1,5 @@
-package com.yantja.app.feature.importer.yantja
+package com.yantja.app.core.archive
 
-import com.yantja.app.core.archive.ArchiveEntry
-import com.yantja.app.core.archive.ArchiveJournal
-import com.yantja.app.core.archive.ArchiveManifest
-import com.yantja.app.core.archive.ArchiveTag
-import com.yantja.app.core.archive.YantjaArchiveFormat
 import java.io.Closeable
 import java.io.FilterInputStream
 import java.io.IOException

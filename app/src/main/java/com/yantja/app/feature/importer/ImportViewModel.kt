@@ -31,6 +31,8 @@ sealed interface ImportUiState {
         val journals: List<Journal>,
         /** Where each journal goes, by [JournalPreview.sourceName]. */
         val targets: Map<String, JournalTarget>,
+        /** For a backup's metadata archive: the folder its photos are read from, by name; null when none is chosen. */
+        val mediaFolderName: String? = null,
     ) : ImportUiState {
         val canImport: Boolean get() = preview.journals.any { targets[it.sourceName] != JournalTarget.Skip }
     }
@@ -52,7 +54,13 @@ class ImportViewModel @Inject constructor(
 
         data class Unreadable(val noJournals: Boolean) : Local
 
-        data class Previewing(val uri: Uri, val preview: ImportPreview, val targets: Map<String, JournalTarget>) : Local
+        data class Previewing(
+            val uri: Uri,
+            val preview: ImportPreview,
+            val targets: Map<String, JournalTarget>,
+            val mediaFolder: Uri? = null,
+            val mediaFolderName: String? = null,
+        ) : Local
 
         /** Started from this screen; the report to show is the one for [sessionId]. */
         data class Started(val sessionId: String) : Local
@@ -75,7 +83,8 @@ class ImportViewModel @Inject constructor(
             local is Local.Started -> ImportUiState.Running(ImportProgress(ImportProgress.Phase.Reading, null))
             local is Local.Reading -> ImportUiState.Reading(local.fileName)
             local is Local.Unreadable -> ImportUiState.Unreadable(local.noJournals)
-            local is Local.Previewing -> ImportUiState.Preview(local.preview, journalList, local.targets)
+            local is Local.Previewing ->
+                ImportUiState.Preview(local.preview, journalList, local.targets, local.mediaFolderName)
             else -> ImportUiState.Start
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ImportUiState.Start)
@@ -86,6 +95,7 @@ class ImportViewModel @Inject constructor(
         local.value = Local.Reading(imports.displayName(uri))
         previewJob = viewModelScope.launch {
             val preview = runCatching { imports.preview(uri) }.getOrNull()
+            val folder = if (preview?.mediaIncluded == false) imports.backupFolder() else null
             local.value = when {
                 preview == null -> Local.Unreadable(noJournals = false)
                 preview.journals.isEmpty() -> Local.Unreadable(noJournals = true)
@@ -93,6 +103,8 @@ class ImportViewModel @Inject constructor(
                     uri,
                     preview,
                     preview.journals.associate { it.sourceName to JournalTarget.Named(it.sourceName) },
+                    folder,
+                    folder?.let(imports::folderName),
                 )
             }
         }
@@ -104,9 +116,19 @@ class ImportViewModel @Inject constructor(
         }
     }
 
+    /** The folder a backup's photos are in, picked with the system folder picker. */
+    fun onMediaFolderChosen(tree: Uri?) {
+        tree ?: return
+        imports.holdFolder(tree)
+        val name = imports.folderName(tree)
+        local.update { state ->
+            if (state is Local.Previewing) state.copy(mediaFolder = tree, mediaFolderName = name) else state
+        }
+    }
+
     fun startImport() {
         val state = local.value as? Local.Previewing ?: return
-        val sessionId = imports.start(state.uri, state.targets)
+        val sessionId = imports.start(state.uri, state.targets, state.mediaFolder)
         local.value = Local.Started(sessionId)
     }
 

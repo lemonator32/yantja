@@ -17,8 +17,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
 /**
- * Runs an import (a Day One export or a Yantja archive) as foreground work, so it survives the app going to the background. If the process dies,
- * WorkManager runs it again; the importer is idempotent, so the re-run finishes the job.
+ * Runs an import (a Day One export or a Yantja archive) as foreground work, so it survives the app going to the
+ * background. If the process dies, WorkManager runs it again; the importer is idempotent, so the re-run finishes it.
  */
 @HiltWorker
 class DayOneImportWorker @AssistedInject constructor(
@@ -31,6 +31,7 @@ class DayOneImportWorker @AssistedInject constructor(
         val uri = inputData.getString(KEY_URI)?.let(Uri::parse) ?: return Result.failure()
         val sessionId = inputData.getString(KEY_SESSION) ?: return Result.failure()
         val plan = ImportRepository.decodePlan(inputData.getString(KEY_PLAN))
+        val mediaFolder = inputData.getString(KEY_MEDIA_FOLDER)?.let(Uri::parse)
         runCatching { setForeground(foregroundInfo(null)) }
 
         var lastUpdate = 0L
@@ -50,6 +51,7 @@ class DayOneImportWorker @AssistedInject constructor(
                 fileName = imports.displayName(uri),
                 sessionId = sessionId,
                 totalBytes = imports.size(uri),
+                externalMedia = mediaFolder?.let(imports::mediaIn),
                 onProgress = onProgress,
             )
             ImportFormat.DayOne -> imports.newImporter().import(
@@ -62,6 +64,7 @@ class DayOneImportWorker @AssistedInject constructor(
             )
         }
         imports.release(uri)
+        mediaFolder?.let { imports.releaseFolder(it) }
         return if (report.status == ImportStatus.Completed) Result.success() else Result.failure()
     }
 
@@ -102,6 +105,7 @@ class DayOneImportWorker @AssistedInject constructor(
         const val KEY_URI = "uri"
         const val KEY_SESSION = "session"
         const val KEY_PLAN = "plan"
+        const val KEY_MEDIA_FOLDER = "media_folder"
         private const val KEY_PHASE = "phase"
         private const val KEY_FRACTION = "fraction"
         private const val KEY_CREATED = "created"
