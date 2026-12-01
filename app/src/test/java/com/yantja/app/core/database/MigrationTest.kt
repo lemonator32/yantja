@@ -106,6 +106,39 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate3To4_fillsSearchText_andIndexesExistingEntries() = runBlocking {
+        createFromSchema(version = 3) { db ->
+            db.execSQL(
+                "INSERT INTO journal (id, name, color, sortOrder, createdAt, modifiedAt) " +
+                    "VALUES ('J1', 'Journal', 0, 0, 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO entry (id, journalId, body, preview, entryAt, timeZone, isAllDay, localDate, " +
+                    "isFavorite, isPinned, isDraft, createdAt, modifiedAt) " +
+                    "VALUES ('E1', 'J1', '# Café\n\n![](yantja://attachment/AB) **Morning** walk', 'x', 1, 'UTC', 0, " +
+                    "'1970-01-01', 0, 0, 0, 1, 1)",
+            )
+        }
+
+        val database = Room.databaseBuilder(context, YantjaDatabase::class.java, name)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals("Café Morning walk", database.entryDao().get("E1")?.searchText)
+            val search = com.yantja.app.core.data.SearchRepository(database)
+            val filters = com.yantja.app.core.model.SearchFilters(text = "cafe morn")
+            assertEquals(listOf("E1"), search.searchAll(filters).map { it.entry.id })
+
+            // The triggers keep the index in step with later writes.
+            database.openHelper.writableDatabase.execSQL("UPDATE entry SET searchText = 'evening' WHERE id = 'E1'")
+            assertEquals(emptyList<String>(), search.searchAll(filters).map { it.entry.id })
+        } finally {
+            database.close()
+        }
+    }
+
     private fun createFromSchema(version: Int, fill: (SQLiteDatabase) -> Unit) {
         val schemaFile = File("schemas/${YantjaDatabase::class.java.name}/$version.json")
         val schema = Json.parseToJsonElement(schemaFile.readText()).jsonObject["database"]!!.jsonObject

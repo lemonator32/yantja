@@ -31,6 +31,14 @@ data object TrashRoute
 @Serializable
 data object ImportRoute
 
+/** Search and filters. [tagId] opens it already filtered to that tag, as the tag browser does. */
+@Serializable
+data class SearchRoute(val tagId: String? = null)
+
+/** Every tag with its entry count; rename and merge. */
+@Serializable
+data object TagsRoute
+
 /** Entries from today's date in earlier years. */
 @Serializable
 data object OnThisDayRoute

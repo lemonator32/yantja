@@ -66,12 +66,13 @@ internal fun EntryWithTags.toModel(): Entry = with(entry) {
     )
 }
 
-/** The derived columns (preview, localDate, isDraft) are computed here, so they can never drift from the body. */
+/** The derived columns (preview, searchText, localDate, isDraft) are computed here, so they can never drift from the body. */
 internal fun Entry.toEntity() = EntryEntity(
     id = id,
     journalId = journalId,
     body = body,
     preview = MarkdownText.preview(body),
+    searchText = MarkdownText.plainText(body),
     entryAt = entryAt.toEpochMilli(),
     timeZone = timeZone.id,
     isAllDay = isAllDay,

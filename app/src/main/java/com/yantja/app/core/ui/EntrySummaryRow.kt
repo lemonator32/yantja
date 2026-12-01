@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,9 +30,17 @@ import coil3.compose.AsyncImage
 import com.yantja.app.R
 import com.yantja.app.core.model.EntrySummary
 
-/** One entry in a list: day, preview text, journal and time, favourite star and first photo. */
+/**
+ * One entry in a list: day, preview text, journal and time, favourite star and first photo. [text] replaces the
+ * preview; search passes a snippet with the matches highlighted.
+ */
 @Composable
-fun EntrySummaryRow(entry: EntrySummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EntrySummaryRow(
+    entry: EntrySummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: AnnotatedString? = null,
+) {
     val locale = currentLocale()
     Row(
         modifier = modifier
@@ -55,7 +64,7 @@ fun EntrySummaryRow(entry: EntrySummary, onClick: () -> Unit, modifier: Modifier
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                entry.preview.ifBlank { stringResource(R.string.timeline_untitled) },
+                text ?: AnnotatedString(entry.preview.ifBlank { stringResource(R.string.timeline_untitled) }),
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,

@@ -147,6 +147,8 @@ Done when: imported Day One locations appear on the map and new entries can be g
 
 ### M6 — Search and filters
 
+Status: implemented on branch `m6-search`. Search is reached from the timeline's top bar; Tags from Settings, or from the tag filter. Text matching uses an FTS4 index over a plain-text copy of each body (`entry.searchText`). Every word must match as a word prefix, and quoting each word keeps FTS operators inert. Results are newest first, not ranked by relevance, and carry a snippet with the matches highlighted, ignoring case and accents. Filters are plain SQL conditions and combine freely; several tags or attachment kinds mean "all of them". Renaming a tag to an existing name merges the two. The 10,000-entry test runs on the JVM under Robolectric, not on a phone, so the 200 ms target still needs a device check.
+
 - Full-text search over entry text using SQLite FTS, with highlighted results.
 - Filters, combinable: journal, tag, favourite, date range, has photo/video/audio/PDF, has location.
 - Tag browser with counts; rename and merge tags.

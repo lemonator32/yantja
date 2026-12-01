@@ -272,4 +272,60 @@
         <item quantity="one">%1$d year ago</item>
         <item quantity="other">%1$d years ago</item>
     </plurals>
+
+    <!-- Search -->
+    <string name="search_open">Search</string>
+    <string name="search_hint">Search entries</string>
+    <string name="search_clear_text">Clear search text</string>
+    <string name="search_prompt">Search the words in your entries, or narrow them down by journal, tag, date and more.</string>
+    <string name="search_no_results">No entries match.</string>
+    <string name="search_filter_journal">Journal</string>
+    <plurals name="search_filter_journals">
+        <item quantity="one">%d journal</item>
+        <item quantity="other">%d journals</item>
+    </plurals>
+    <string name="search_filter_tag">Tag</string>
+    <plurals name="search_filter_tags">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
+    <string name="search_filter_dates">Dates</string>
+    <string name="search_filter_from">From %1$s</string>
+    <string name="search_filter_until">Until %1$s</string>
+    <string name="search_filter_range">%1$s – %2$s</string>
+    <string name="search_filter_favorites">Favourites</string>
+    <string name="search_filter_photo">Photos</string>
+    <string name="search_filter_video">Videos</string>
+    <string name="search_filter_audio">Audio</string>
+    <string name="search_filter_pdf">PDFs</string>
+    <string name="search_filter_location">Has location</string>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_choose_journals">Journals</string>
+    <string name="search_choose_tags">Tags</string>
+    <string name="search_choose_tags_note">Entries must have every tag you choose.</string>
+    <string name="search_browse_tags">Browse tags</string>
+    <string name="search_no_tags">No tags yet.</string>
+    <string name="search_dates_title">Entry dates</string>
+    <string name="action_done">Done</string>
+    <string name="action_clear">Clear</string>
+
+    <!-- Tags -->
+    <string name="tags_title">Tags</string>
+    <string name="tags_empty">No tags yet. Add tags from an entry\'s details.</string>
+    <plurals name="tags_entry_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="tags_more">More actions for %1$s</string>
+    <string name="tags_rename">Rename</string>
+    <string name="tags_merge">Merge into…</string>
+    <string name="tags_rename_title">Rename tag</string>
+    <string name="tags_name">Name</string>
+    <string name="tags_rename_merges">“%1$s” already exists. Saving merges the two tags.</string>
+    <string name="tags_merge_title">Merge “%1$s” into</string>
+    <string name="tags_merge_body">Entries tagged “%1$s” get the tag you choose, and “%1$s” is removed.</string>
+    <string name="tags_merge_confirm">Merge</string>
+    <string name="tags_merge_nothing">There is no other tag to merge into.</string>
+    <string name="settings_tags">Tags</string>
+    <string name="settings_tags_summary">Browse, rename and merge tags</string>
 </resources>

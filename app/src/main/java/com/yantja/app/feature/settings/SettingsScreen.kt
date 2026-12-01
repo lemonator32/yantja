@@ -38,6 +38,7 @@ fun SettingsRoute(
     onOpenJournals: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenImport: () -> Unit,
+    onOpenTags: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -46,6 +47,7 @@ fun SettingsRoute(
         onOpenJournals = onOpenJournals,
         onOpenTrash = onOpenTrash,
         onOpenImport = onOpenImport,
+        onOpenTags = onOpenTags,
         onGenerateSampleData = viewModel::generateSampleData,
         network = NetworkActions(
             onSetMapTiles = viewModel::setMapTiles,
@@ -72,6 +74,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onOpenImport: () -> Unit = {},
     network: NetworkActions = NetworkActions(),
+    onOpenTags: () -> Unit = {},
 ) {
     var editingStyle by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -84,6 +87,13 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.settings_journals)) },
                     supportingContent = { Text(stringResource(R.string.settings_journals_summary)) },
                     modifier = Modifier.clickable(onClick = onOpenJournals),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_tags)) },
+                    supportingContent = { Text(stringResource(R.string.settings_tags_summary)) },
+                    modifier = Modifier.clickable(onClick = onOpenTags),
                 )
             }
             item {

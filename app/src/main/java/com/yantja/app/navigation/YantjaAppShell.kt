@@ -34,7 +34,9 @@ import com.yantja.app.feature.entry.EntryRoute as EntryScreenRoute
 import com.yantja.app.feature.importer.ImportRoute as ImportScreenRoute
 import com.yantja.app.feature.journals.JournalsRoute as JournalsScreenRoute
 import com.yantja.app.feature.map.MapRoute as MapScreenRoute
+import com.yantja.app.feature.search.SearchRoute as SearchScreenRoute
 import com.yantja.app.feature.settings.SettingsRoute as SettingsScreenRoute
+import com.yantja.app.feature.tags.TagsRoute as TagsScreenRoute
 import com.yantja.app.feature.timeline.TimelineRoute as TimelineScreenRoute
 import com.yantja.app.feature.trash.TrashRoute as TrashScreenRoute
 import kotlin.reflect.KClass
@@ -55,7 +57,8 @@ enum class TopLevelDestination(
 fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    // The entry, journals, trash, import and On This Day screens are full-screen; only top-level destinations show the bar.
+    // The entry, search, tags, journals, trash, import and On This Day screens are full-screen; only top-level
+    // destinations show the bar.
     val showBottomBar = currentDestination == null ||
         TopLevelDestination.entries.any { currentDestination.isOn(it) }
 
@@ -90,6 +93,20 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                     onNewEntry = { journalId -> navController.navigate(EntryRoute(journalId = journalId)) },
                     onManageJournals = { navController.navigate(JournalsRoute) },
                     onOpenOnThisDay = { navController.navigate(OnThisDayRoute) },
+                    onSearch = { navController.navigate(SearchRoute()) },
+                )
+            }
+            composable<SearchRoute> {
+                SearchScreenRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenEntry = { navController.navigate(EntryRoute(entryId = it)) },
+                    onBrowseTags = { navController.navigate(TagsRoute) },
+                )
+            }
+            composable<TagsRoute> {
+                TagsScreenRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenTag = { navController.navigate(SearchRoute(tagId = it)) },
                 )
             }
             composable<CalendarRoute> {
@@ -110,6 +127,7 @@ fun YantjaAppShell(navController: NavHostController = rememberNavController()) {
                     onOpenJournals = { navController.navigate(JournalsRoute) },
                     onOpenTrash = { navController.navigate(TrashRoute) },
                     onOpenImport = { navController.navigate(ImportRoute) },
+                    onOpenTags = { navController.navigate(TagsRoute) },
                 )
             }
             composable<ImportRoute> {

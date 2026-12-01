@@ -4,8 +4,10 @@ import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 
 // The first photo is looked up per row; the attachment index on entryId keeps that cheap for a page of 50.
@@ -14,7 +16,8 @@ private const val FIRST_PHOTO = """
     ORDER BY a.sortOrder, a.createdAt LIMIT 1
 """
 
-private const val SUMMARY_COLUMNS = """
+/** Shared with the search query, which is built at runtime (core/data/SearchQuery.kt). */
+internal const val SUMMARY_COLUMNS = """
     e.id, e.journalId, j.name AS journalName, j.color AS journalColor, e.preview, e.entryAt, e.timeZone,
     e.localDate, e.isAllDay, e.isFavorite, e.deletedAt,
     (SELECT a.sha256 $FIRST_PHOTO) AS photoSha256,
@@ -112,6 +115,21 @@ interface EntryDao {
         """,
     )
     suspend fun summaries(ids: List<String>): List<EntrySummaryRow>
+
+    /**
+     * Search results. The query is assembled at runtime because the filters combine freely (core/data/SearchQuery.kt);
+     * the observed tables are every table it can read, so results refresh after any edit.
+     */
+    @RawQuery(
+        observedEntities = [
+            EntryEntity::class, JournalEntity::class, TagEntity::class, EntryTagCrossRef::class, AttachmentEntity::class,
+        ],
+    )
+    fun search(query: SupportSQLiteQuery): PagingSource<Int, SearchResultRow>
+
+    /** The same query, read in one go; for tests and timing. */
+    @RawQuery
+    suspend fun searchOnce(query: SupportSQLiteQuery): List<SearchResultRow>
 
     /** Trashed entries, except those trashed together with their journal: the journal stands for them. */
     @Query(

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -19,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -59,6 +61,7 @@ fun TimelineRoute(
     onNewEntry: (journalId: String?) -> Unit,
     onManageJournals: () -> Unit,
     onOpenOnThisDay: () -> Unit,
+    onSearch: () -> Unit,
     viewModel: TimelineViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,6 +73,7 @@ fun TimelineRoute(
         onNewEntry = { onNewEntry(uiState.selectedJournal?.id) },
         onManageJournals = onManageJournals,
         onOpenOnThisDay = onOpenOnThisDay,
+        onSearch = onSearch,
     )
 }
 
@@ -84,6 +88,7 @@ fun TimelineScreen(
     onManageJournals: () -> Unit,
     onOpenOnThisDay: () -> Unit,
     modifier: Modifier = Modifier,
+    onSearch: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -96,6 +101,11 @@ fun TimelineScreen(
                         onSelect = onSelectJournal,
                         onManageJournals = onManageJournals,
                     )
+                },
+                actions = {
+                    IconButton(onClick = onSearch) {
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_open))
+                    }
                 },
             )
         },

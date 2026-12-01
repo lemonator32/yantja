@@ -30,6 +30,7 @@ The database schema, how attachment files are stored, and the Markdown conventio
 | `journalId` | TEXT FK → journal | Indexed |
 | `body` | TEXT | Markdown; see [Markdown conventions](#markdown-conventions) |
 | `preview` | TEXT | Plain-text first ~200 characters, derived on save |
+| `searchText` | TEXT | The whole body as plain text (Markdown syntax, images and attachment URIs removed), derived on save; what `entry_fts` indexes. Added in version 4 |
 | `entryAt` | INTEGER | The moment the entry is *about*; user-editable; indexed |
 | `timeZone` | TEXT | IANA zone ID in effect when written, e.g. `Australia/Adelaide` |
 | `isAllDay` | INTEGER | Boolean |
@@ -83,7 +84,9 @@ An attachment row whose `sha256` is NULL is a **missing attachment**: the entry 
 
 ### `entry_fts`
 
-An FTS virtual table over `entry.body`, kept in sync by Room (`@Fts4(contentEntity = …)`). Use the `unicode61` tokenizer with diacritics removed. Tags and place names are searched through their own indexed columns, not FTS.
+An FTS4 virtual table over `entry.searchText`, kept in sync by Room (`@Fts4(contentEntity = …)`) through triggers on `entry`. It stores no text of its own and is keyed by `entry`'s implicit rowid, so anything that runs `VACUUM` must rebuild it afterwards (`INSERT INTO entry_fts(entry_fts) VALUES('rebuild')`). The `unicode61` tokenizer folds case and removes diacritics, so "cafe" finds "Café"; `remove_diacritics=2` is not used because it needs SQLite 3.27, newer than Android 8's. Indexing plain text rather than the Markdown body keeps `yantja://attachment/…` URIs and link targets out of results. Tags, journals, dates, attachments and location are filters on their own columns and join tables, not FTS.
+
+Schema version 4 adds `entry.searchText` and this table (`MIGRATION_3_4`, which fills `searchText` from every body and rebuilds the index).
 
 ### `template` (M9)
 
