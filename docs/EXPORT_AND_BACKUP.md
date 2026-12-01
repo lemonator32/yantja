@@ -49,6 +49,8 @@ Each file starts with YAML front matter (`id`, `date`, `timezone`, `tags`, `favo
 
 Writes the layout in [DAY_ONE_IMPORT.md](DAY_ONE_IMPORT.md#archive-layout), the reverse of the importer's mapping: media files named by MD5, attachment references rewritten to `dayone-moment` links, and `extrasJson` fields from a previous Day One import written back out. The acceptance test is that the result imports into Day One, checked by hand each release since it cannot be automated.
 
+**As built.** Export › Day One JSON writes one `<Journal name>.json` per journal and the media under `photos/`, `videos/`, `audios/` and `pdfs/`, named by MD5 (computed at export; Yantja stores SHA-256). `yantja://attachment/<id>` becomes a `dayone-moment` placeholder carrying the attachment's Day One identifier (its `sourceId` when it came from Day One, else its own ID), and `yantja://entry/<id>` becomes `dayone://view?entryId=<id>`. Fields kept in `extrasJson` go back out, except `richText`: it is Day One's copy of the text, would be stale after an edit here, and Day One would prefer it to the Markdown. Drafts and trashed entries are left out. A test exports and imports the result through Yantja's own Day One importer and checks the entries, tags, places, weather and photo come back. Importing into Day One itself still needs a manual check before each release.
+
 ### PDF
 
 Render with the platform's `PdfDocument`, one entry flowing after another, with options for page size, whether to include photos, and which metadata to show. Keep it simple; this is for reading, not for round-tripping.

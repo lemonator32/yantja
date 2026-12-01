@@ -17,6 +17,7 @@ import com.yantja.app.core.archive.ExportScope
 import com.yantja.app.core.archive.YantjaArchiveWriter
 import com.yantja.app.core.data.AttachmentRepository
 import com.yantja.app.core.database.YantjaDatabase
+import com.yantja.app.feature.export.dayone.DayOneExporter
 import com.yantja.app.feature.export.markdown.MarkdownExporter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -36,6 +37,9 @@ enum class ExportFormat(val fileSuffix: String, val mimeType: String) {
 
     /** A folder of Markdown files with YAML front matter, zipped. */
     Markdown("-markdown.zip", "application/zip"),
+
+    /** Day One's JSON export layout, for moving to Day One. */
+    DayOne("-dayone.zip", "application/zip"),
 }
 
 /** What the export screen shows of the background work. */
@@ -112,6 +116,7 @@ class ExportRepository @Inject constructor(
                     YantjaArchiveWriter(database, attachments.media, clock, BuildConfig.VERSION_NAME)
                         .write(out, scope, onProgress = onProgress)
                 ExportFormat.Markdown -> MarkdownExporter(database, attachments.media).write(out, scope, onProgress)
+                ExportFormat.DayOne -> DayOneExporter(database, attachments.media).write(out, scope, onProgress)
             }
         } catch (e: Exception) {
             runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) }

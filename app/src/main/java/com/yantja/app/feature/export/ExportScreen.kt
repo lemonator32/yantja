@@ -298,11 +298,13 @@ private fun Failed(actions: ExportActions) {
 private fun ExportFormat.label() = when (this) {
     ExportFormat.Archive -> R.string.export_format_archive
     ExportFormat.Markdown -> R.string.export_format_markdown
+    ExportFormat.DayOne -> R.string.export_format_dayone
 }
 
 private fun ExportFormat.summary() = when (this) {
     ExportFormat.Archive -> R.string.export_format_archive_summary
     ExportFormat.Markdown -> R.string.export_format_markdown_summary
+    ExportFormat.DayOne -> R.string.export_format_dayone_summary
 }
 
 @Composable
